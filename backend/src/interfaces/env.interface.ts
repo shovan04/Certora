@@ -18,10 +18,17 @@ export interface AppConfig {
   redis: { url: string; token: string } | null;
 }
 
+export interface SessionUser {
+  id: string;
+  email: string;
+  name: string | null;
+}
+
 /** Hono context: bindings + per-request variables. */
 export interface AppVariables {
   config: AppConfig;
   requestId: string;
+  user?: SessionUser;
 }
 
 export type AppEnv = {

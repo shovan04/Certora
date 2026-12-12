@@ -37,7 +37,6 @@ export class TemplatesController {
       throw HttpException.unprocessable("Failed to read PDF");
     }
 
-    // Parse page number from form data (comes as string)
     const pageStr = formData.get("page");
     const pageIndex = pageStr ? parseInt(pageStr as string, 10) : 0;
     
@@ -94,6 +93,33 @@ export class TemplatesController {
       },
     });
     return ok(c, templates);
+  }
+
+  async preview(c: Context<AppEnv>) {
+    const user = c.get("user");
+    const id = c.req.param("id");
+
+    const prisma = createPrismaClient(c.env);
+    const template = await prisma.template.findFirst({
+      where: { id, userId: user.id },
+    });
+
+    if (!template) {
+      throw HttpException.notFound("Template not found");
+    }
+
+    const object = await c.env.FILES.get(template.r2Key);
+    if (!object) {
+      throw HttpException.notFound("Template file not found");
+    }
+
+    const bytes = await object.arrayBuffer();
+    return new Response(bytes, {
+      headers: {
+        "Content-Type": "application/pdf",
+        "Content-Disposition": `inline; filename="template.pdf"`,
+      },
+    });
   }
 }
 

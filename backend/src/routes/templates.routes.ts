@@ -6,3 +6,4 @@ export const templatesRoutes = new Hono<AppEnv>();
 
 templatesRoutes.post("/", (c) => templatesController.upload(c));
 templatesRoutes.get("/", (c) => templatesController.list(c));
+templatesRoutes.get("/:id/preview", (c) => templatesController.preview(c));
