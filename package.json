@@ -1,0 +1,18 @@
+{
+  "name": "certora",
+  "version": "0.1.0",
+  "private": true,
+  "packageManager": "pnpm@12.4.1",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "pnpm -r --parallel --filter @certora/frontend --filter @certora/backend run dev",
+    "build": "pnpm --filter @certora/frontend build",
+    "typecheck": "pnpm -r run typecheck",
+    "test": "pnpm -r run test",
+    "db:migrate": "pnpm --filter @certora/backend db:migrate",
+    "db:generate": "pnpm --filter @certora/backend db:generate",
+    "deploy": "pnpm build && pnpm --filter @certora/backend deploy"
+  }
+}

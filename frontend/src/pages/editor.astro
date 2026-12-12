@@ -1,0 +1,63 @@
+---
+import EditorCanvas from "../components/EditorCanvas";
+import BaseLayout from "../layouts/BaseLayout.astro";
+
+const sources = [
+  { label: "Data column", detail: "{col:name}" },
+  { label: "Fixed value", detail: "Web Development Workshop" },
+  { label: "Pattern", detail: "CERT-{YYYY}-{seq:4}" },
+  { label: "Verification link", detail: "https://…/verify/{cert_id}" },
+];
+---
+
+<BaseLayout title="Editor">
+  <div class="flex flex-wrap items-end justify-between gap-3">
+    <div>
+      <h1 class="text-2xl font-semibold tracking-tight">Editor</h1>
+      <p class="mt-1 text-sm text-slate-600">
+        Positions are stored in PDF points with a top-left origin.
+      </p>
+    </div>
+    <div class="flex items-center gap-2 text-sm">
+      <button class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-slate-600" disabled>
+        Preview row
+      </button>
+      <button class="rounded-lg bg-brand-600 px-3 py-2 font-medium text-white" disabled>
+        Generate
+      </button>
+    </div>
+  </div>
+
+  <div class="mt-6 grid gap-6 lg:grid-cols-[1fr_280px]">
+    <div>
+      <EditorCanvas client:only="react" />
+      <p class="mt-3 text-xs text-slate-500">
+        Placeholder stage: drag the element. PDF page background arrives with pdf.js in phase 2.
+      </p>
+    </div>
+
+    <aside class="space-y-4">
+      <section class="rounded-xl border border-slate-200 bg-white p-5">
+        <h2 class="text-sm font-medium">Element sources</h2>
+        <ul class="mt-3 space-y-2 text-sm">
+          {
+            sources.map((source) => (
+              <li class="flex items-start justify-between gap-3">
+                <span class="text-slate-600">{source.label}</span>
+                <code class="rounded bg-slate-100 px-1.5 py-0.5 text-xs text-slate-700">{source.detail}</code>
+              </li>
+            ))
+          }
+        </ul>
+      </section>
+
+      <section class="rounded-xl border border-slate-200 bg-white p-5">
+        <h2 class="text-sm font-medium">Template</h2>
+        <p class="mt-2 text-sm text-slate-500">No PDF uploaded yet.</p>
+        <p class="mt-3 text-xs text-slate-400">
+          Max 2 MB. Encrypted or damaged PDFs are rejected with a reason.
+        </p>
+      </section>
+    </aside>
+  </div>
+</BaseLayout>

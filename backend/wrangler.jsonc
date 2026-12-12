@@ -1,0 +1,33 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "certora-backend",
+  "main": "server.ts",
+  "compatibility_date": "2026-12-12",
+  "observability": { "enabled": true },
+
+  // Bindings. Replace database_id with the output of:
+  //   pnpm dlx wrangler d1 create certora-db
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "certora-db",
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "../migrations"
+    }
+  ],
+  "r2_buckets": [{ "binding": "FILES", "bucket_name": "certora-files" }],
+
+  // Queue drain runs every minute; cleanup runs at 02:00 UTC.
+  // See TRD §7 — the queue itself lives in Upstash Redis.
+  "triggers": { "crons": ["* * * * *", "0 2 * * *"] },
+
+  // Workers Paid allows up to 5 minutes of CPU per invocation (TRD §11).
+  "limits": { "cpu_ms": 300000 },
+
+  "vars": { "ENVIRONMENT": "production" }
+
+  // Single-Worker deployment (TRD §1) would additionally need:
+  // "assets": { "directory": "../frontend/dist", "binding": "ASSETS",
+  //             "run_worker_first": ["/api/*", "/verify/*"] }
+  // Left disabled while frontend and backend deploy separately; see MEMORY.md §6.
+}

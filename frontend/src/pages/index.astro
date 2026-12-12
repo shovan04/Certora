@@ -1,0 +1,71 @@
+---
+import HealthBadge from "../components/HealthBadge";
+import BaseLayout from "../layouts/BaseLayout.astro";
+---
+
+<BaseLayout title="Overview">
+  <section class="grid gap-10 lg:grid-cols-[1.2fr_0.8fr] lg:items-center">
+    <div>
+      <p class="mb-3 text-sm font-medium uppercase tracking-widest text-brand-600">
+        Bulk certificate generator
+      </p>
+      <h1 class="text-4xl font-semibold leading-tight tracking-tight sm:text-5xl">
+        One template, one spreadsheet,<br class="hidden sm:block" /> hundreds of certificates.
+      </h1>
+      <p class="mt-5 max-w-xl text-base leading-relaxed text-slate-600">
+        Upload a PDF template and an Excel or CSV file, place fields on a canvas, then
+        generate every certificate in the background and download a single ZIP.
+      </p>
+      <div class="mt-8 flex flex-wrap items-center gap-3">
+        <a
+          href="/editor"
+          class="rounded-lg bg-brand-600 px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-brand-700"
+        >
+          Open the editor
+        </a>
+        <a
+          href="/dashboard"
+          class="rounded-lg border border-slate-300 bg-white px-5 py-2.5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50"
+        >
+          View dashboard
+        </a>
+        <HealthBadge client:load />
+      </div>
+    </div>
+
+    <ol class="space-y-3 rounded-2xl border border-slate-200 bg-white p-6 text-sm">
+      <li class="flex gap-3">
+        <span class="font-mono text-xs text-brand-600">01</span>
+        <span><strong>Template.</strong> Upload a PDF, pick the page, keep Bengali text intact.</span>
+      </li>
+      <li class="flex gap-3">
+        <span class="font-mono text-xs text-brand-600">02</span>
+        <span><strong>Data.</strong> Import .xlsx or .csv and map columns to elements.</span>
+      </li>
+      <li class="flex gap-3">
+        <span class="font-mono text-xs text-brand-600">03</span>
+        <span><strong>Generate.</strong> Queue a job, watch progress, retry failed rows.</span>
+      </li>
+      <li class="flex gap-3">
+        <span class="font-mono text-xs text-brand-600">04</span>
+        <span><strong>Verify.</strong> Every certificate gets a QR code and a public page.</span>
+      </li>
+    </ol>
+  </section>
+
+  <section class="mt-16 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    {
+      [
+        ["2,000", "rows per batch"],
+        ["10 min", "target for 500 certificates"],
+        ["< 1%", "failed rows on clean data"],
+        ["30 days", "generated file retention"],
+      ].map(([value, label]) => (
+        <div class="rounded-xl border border-slate-200 bg-white p-5">
+          <p class="text-2xl font-semibold tracking-tight">{value}</p>
+          <p class="mt-1 text-sm text-slate-500">{label}</p>
+        </div>
+      ))
+    }
+  </section>
+</BaseLayout>

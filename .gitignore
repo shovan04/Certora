@@ -1,0 +1,31 @@
+# dependencies
+node_modules/
+.pnpm-store/
+
+# builds
+dist/
+.astro/
+.wrangler/
+.wrangler-home/
+coverage/
+*.tsbuildinfo
+
+# generated
+backend/src/generated/
+backend/worker-configuration.d.ts
+
+# secrets & local state
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
+.env
+.env.*
+!.env.example
+*.local
+
+# tooling / os
+.DS_Store
+.idea/
+.vscode/
+*.log
+npm-debug.log*
