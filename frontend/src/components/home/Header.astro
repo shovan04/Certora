@@ -31,11 +31,43 @@ const links = [
   </div>
 </header>
 <script>
-  // Two-state navbar: flush bar at page top, floating pill past 24px.
+  // Two-state navbar: transparent flush bar at page top, floating glass pill
+  // once the page scrolls. An IntersectionObserver sentinel avoids a scroll
+  // handler and the class is only touched when the state actually changes.
   const header = document.querySelector(".home-header");
+  const sentinel = document.querySelector(".home-scroll-sentinel");
+
   if (header) {
-    const update = () => header.classList.toggle("is-scrolled", window.scrollY > 24);
-    update();
-    window.addEventListener("scroll", update, { passive: true });
+    if (sentinel && "IntersectionObserver" in window) {
+      const observer = new IntersectionObserver(
+        ([entry]) => header.classList.toggle("is-scrolled", !entry.isIntersecting),
+        { threshold: 0 },
+      );
+      observer.observe(sentinel);
+    } else {
+      let ticks = false;
+      let scrolled = false;
+
+      const update = () => {
+        const next = window.scrollY > 24;
+        if (next !== scrolled) {
+          scrolled = next;
+          header.classList.toggle("is-scrolled", next);
+        }
+        ticks = false;
+      };
+
+      update();
+      window.addEventListener(
+        "scroll",
+        () => {
+          if (!ticks) {
+            ticks = true;
+            requestAnimationFrame(update);
+          }
+        },
+        { passive: true },
+      );
+    }
   }
 </script>
