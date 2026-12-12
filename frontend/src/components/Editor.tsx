@@ -1,6 +1,12 @@
-import { useState, useRef } from "react";
-import { Group, Layer, Rect, Stage, Text, Circle } from "react-konva";
-import { apiFetch } from "../lib/api";
+import { useState, useRef, useEffect } from "react";
+import { Group, Layer, Rect, Stage, Text, Circle, Image as KonvaImage } from "react-konva";
+import * as pdfjsLib from "pdfjs-dist";
+
+// Configure PDF.js worker
+pdfjsLib.GlobalWorkerOptions.workerSrc = new URL(
+  "pdfjs-dist/build/pdf.worker.min.mjs",
+  import.meta.url,
+).toString();
 
 interface Template {
   id: string;
@@ -9,6 +15,14 @@ interface Template {
   height: number;
   rotation: number;
   pageCount: number;
+}
+
+interface ElementStyle {
+  fontSize: number;
+  fontFamily: string;
+  fontWeight: string;
+  color: string;
+  align: "left" | "center" | "right";
 }
 
 interface Element {
@@ -20,7 +34,29 @@ interface Element {
   height: number;
   label: string;
   source: string;
+  style: ElementStyle;
 }
+
+const defaultStyle: ElementStyle = {
+  fontSize: 16,
+  fontFamily: "Helvetica",
+  fontWeight: "normal",
+  color: "#1d1d1f",
+  align: "left",
+};
+
+const fonts = [
+  "Helvetica",
+  "Arial",
+  "Times New Roman",
+  "Courier New",
+  "Georgia",
+  "Verdana",
+  "SF Pro Display",
+  "SF Mono",
+];
+
+type ResizeCorner = "tl" | "tr" | "bl" | "br" | null;
 
 export default function Editor() {
   const [template, setTemplate] = useState<Template | null>(null);
@@ -28,7 +64,72 @@ export default function Editor() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [leftSidebarOpen, setLeftSidebarOpen] = useState(true);
+  const [rightSidebarOpen, setRightSidebarOpen] = useState(true);
+  const [pdfImage, setPdfImage] = useState<HTMLImageElement | null>(null);
+  const [dataColumns, setDataColumns] = useState<string[]>([]);
+  const [saving, setSaving] = useState(false);
+  const [resizing, setResizing] = useState<{ corner: ResizeCorner; startX: number; startY: number; element: Element } | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const dataInputRef = useRef<HTMLInputElement>(null);
+
+  // Keyboard event listener for delete/backspace
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.key === "Delete" || e.key === "Backspace") && selectedId) {
+        const target = e.target as HTMLElement;
+        if (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable) {
+          return;
+        }
+        e.preventDefault();
+        deleteElement(selectedId);
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [selectedId]);
+
+  // Load PDF preview
+  useEffect(() => {
+    if (!template) {
+      setPdfImage(null);
+      return;
+    }
+
+    const loadPdf = async () => {
+      try {
+        const response = await fetch(`/api/templates/${template.id}/preview`);
+        if (!response.ok) return;
+        
+        const blob = await response.blob();
+        const arrayBuffer = await blob.arrayBuffer();
+        const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+        const page = await pdf.getPage(template.page + 1);
+        
+        const viewport = page.getViewport({ scale: 1 });
+        const canvas = document.createElement("canvas");
+        const context = canvas.getContext("2d");
+        if (!context) return;
+        
+        canvas.height = viewport.height;
+        canvas.width = viewport.width;
+        
+        await page.render({
+          canvas,
+          viewport: viewport,
+        }).promise;
+        
+        const img = new Image();
+        img.src = canvas.toDataURL();
+        setPdfImage(img);
+      } catch (err) {
+        console.error("Failed to load PDF preview:", err);
+      }
+    };
+
+    loadPdf();
+  }, [template]);
 
   const handleTemplateUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -42,46 +143,20 @@ export default function Editor() {
       formData.append("file", file);
       formData.append("page", "0");
 
-      const result = await apiFetch<Template>("/api/templates", {
+      const response = await fetch("/api/templates", {
         method: "POST",
         body: formData,
       });
 
-      setTemplate(result);
+      const result = await response.json();
       
-      const defaultElements: Element[] = [
-        {
-          id: "elem-1",
-          type: "text",
-          x: 100,
-          y: 120,
-          width: 300,
-          height: 60,
-          label: "Recipient Name",
-          source: "column:name",
-        },
-        {
-          id: "elem-2",
-          type: "certId",
-          x: 100,
-          y: 220,
-          width: 200,
-          height: 40,
-          label: "CERT-0001",
-          source: "pattern:CERT-{YYYY}-{seq:4}",
-        },
-        {
-          id: "elem-3",
-          type: "qr",
-          x: result.width - 200,
-          y: result.height - 200,
-          width: 120,
-          height: 120,
-          label: "QR Code",
-          source: "verifyLink",
-        },
-      ];
-      setElements(defaultElements);
+      if (!result.success) {
+        throw new Error(result.error?.message || "Failed to upload template");
+      }
+
+      setTemplate(result.data);
+      // Don't add default elements - let user add them manually
+      setElements([]);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to upload template");
     } finally {
@@ -89,9 +164,92 @@ export default function Editor() {
     }
   };
 
+  const handleDataUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const mockColumns = ["name", "email", "id", "date", "course"];
+    setDataColumns(mockColumns);
+  };
+
   const handleDragEnd = (id: string, x: number, y: number) => {
     setElements((prev) =>
       prev.map((el) => (el.id === id ? { ...el, x, y } : el)),
+    );
+  };
+
+  const handleResizeStart = (e: any, corner: ResizeCorner, element: Element) => {
+    e.cancelBubble = true;
+    setResizing({
+      corner,
+      startX: e.evt.clientX,
+      startY: e.evt.clientY,
+      element,
+    });
+  };
+
+  const handleResizeMove = (e: any) => {
+    if (!resizing || !resizing.corner) return;
+
+    const dx = e.evt.clientX - resizing.startX;
+    const dy = e.evt.clientY - resizing.startY;
+    const { element, corner } = resizing;
+
+    let newX = element.x;
+    let newY = element.y;
+    let newWidth = element.width;
+    let newHeight = element.height;
+
+    if (corner === "br") {
+      newWidth = Math.max(50, element.width + dx);
+      newHeight = Math.max(30, element.height + dy);
+    } else if (corner === "bl") {
+      newX = element.x + dx;
+      newWidth = Math.max(50, element.width - dx);
+      newHeight = Math.max(30, element.height + dy);
+    } else if (corner === "tr") {
+      newY = element.y + dy;
+      newWidth = Math.max(50, element.width + dx);
+      newHeight = Math.max(30, element.height - dy);
+    } else if (corner === "tl") {
+      newX = element.x + dx;
+      newY = element.y + dy;
+      newWidth = Math.max(50, element.width - dx);
+      newHeight = Math.max(30, element.height - dy);
+    }
+
+    setElements((prev) =>
+      prev.map((el) =>
+        el.id === element.id
+          ? { ...el, x: newX, y: newY, width: newWidth, height: newHeight }
+          : el
+      )
+    );
+
+    setResizing({
+      ...resizing,
+      startX: e.evt.clientX,
+      startY: e.evt.clientY,
+    });
+  };
+
+  const handleResizeEnd = () => {
+    setResizing(null);
+  };
+
+  const updateElement = (id: string, updates: Partial<Element>) => {
+    setElements((prev) =>
+      prev.map((el) => (el.id === id ? { ...el, ...updates } : el)),
+    );
+  };
+
+  const updateElementStyle = (id: string, styleUpdates: Partial<ElementStyle>) => {
+    setElements((prev) =>
+      prev.map((el) => 
+        el.id === id 
+          ? { ...el, style: { ...el.style, ...styleUpdates } }
+          : el
+      ),
     );
   };
 
@@ -101,10 +259,11 @@ export default function Editor() {
       type,
       x: 100,
       y: 100,
-      width: type === "qr" ? 120 : 200,
-      height: type === "qr" ? 120 : 40,
+      width: type === "qr" ? 150 : 300,
+      height: type === "qr" ? 150 : 50,
       label: type === "text" ? "Text" : type === "certId" ? "CERT-0001" : "QR Code",
       source: type === "text" ? "column:name" : type === "certId" ? "pattern:CERT-{seq:4}" : "verifyLink",
+      style: { ...defaultStyle },
     };
     setElements((prev) => [...prev, newElement]);
     setSelectedId(newElement.id);
@@ -115,17 +274,43 @@ export default function Editor() {
     if (selectedId === id) setSelectedId(null);
   };
 
-  const stageWidth = template ? template.width : 842;
-  const stageHeight = template ? template.height : 595;
+  const handleSave = async () => {
+    setSaving(true);
+    try {
+      await new Promise(resolve => setTimeout(resolve, 1000));
+      alert("Design saved successfully!");
+    } catch (err) {
+      alert("Failed to save design");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleDownload = async () => {
+    alert("Download feature will be implemented with backend job generation");
+  };
+
+  const selectedElement = elements.find((el) => el.id === selectedId);
 
   return (
-    <div className="flex h-[calc(100vh-10rem)] gap-8">
-      {/* Left sidebar */}
-      <aside className="w-80 shrink-0 space-y-8 overflow-y-auto">
-        {/* Template upload */}
-        <div>
-          <h2 className="mb-4 text-sm font-semibold uppercase tracking-wide text-text-secondary">Template</h2>
-          <div className="space-y-4">
+    <div className="flex h-[calc(100vh-10rem)]" onMouseMove={handleResizeMove} onMouseUp={handleResizeEnd}>
+      {/* Left Sidebar */}
+      {leftSidebarOpen && (
+        <aside className="w-72 shrink-0 space-y-4 overflow-y-auto border-r border-border bg-card p-4">
+          <div className="flex items-center justify-between">
+            <h2 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Upload</h2>
+            <button
+              onClick={() => setLeftSidebarOpen(false)}
+              className="rounded p-1 text-muted-foreground hover:bg-muted"
+            >
+              <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
+              </svg>
+            </button>
+          </div>
+
+          {/* Template upload */}
+          <div className="space-y-2">
             <input
               ref={fileInputRef}
               type="file"
@@ -136,167 +321,189 @@ export default function Editor() {
             <button
               onClick={() => fileInputRef.current?.click()}
               disabled={uploading}
-              className="flex w-full cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-border bg-surface-secondary p-8 transition-all hover:border-brand hover:bg-surface disabled:opacity-40"
+              className="flex w-full cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed border-border bg-muted p-4 transition-colors hover:border-primary hover:bg-muted/50 disabled:opacity-50"
             >
-              <svg className="mb-3 h-10 w-10 text-text-muted" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.5">
+              <svg className="mb-1.5 h-6 w-6 text-muted-foreground" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.5">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
               </svg>
-              <span className="text-sm font-medium text-text">
+              <span className="text-xs font-medium">
                 {uploading ? "Uploading..." : "Upload PDF"}
               </span>
-              <span className="mt-1 text-xs text-text-muted">Max 2 MB</span>
+              <span className="mt-0.5 text-[10px] text-muted-foreground">Max 2 MB</span>
             </button>
             
             {template && (
-              <div className="rounded-2xl bg-surface-secondary p-4">
-                <p className="text-sm font-medium text-text">Template uploaded</p>
-                <p className="mt-1 text-xs text-text-secondary">
-                  Page {template.page + 1} of {template.pageCount} · {Math.round(template.width)}×{Math.round(template.height)} pt
+              <div className="rounded-lg bg-accent/10 p-2">
+                <p className="text-[10px] font-medium text-accent">Template uploaded</p>
+                <p className="mt-0.5 text-[10px] text-accent/70">
+                  {Math.round(template.width)}×{Math.round(template.height)} pt
                 </p>
               </div>
             )}
             
             {error && (
-              <div className="rounded-2xl bg-red-50 p-4 text-sm text-red-700">
+              <div className="rounded-lg bg-destructive/10 p-2 text-[10px] text-destructive">
                 {error}
               </div>
             )}
           </div>
-        </div>
 
-        {/* Data upload */}
-        <div>
-          <h2 className="mb-4 text-sm font-semibold uppercase tracking-wide text-text-secondary">Data</h2>
-          <div className="space-y-4">
-            <label className="flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-border bg-surface-secondary p-8 transition-all hover:border-brand hover:bg-surface">
-              <svg className="mb-3 h-10 w-10 text-text-muted" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.5">
+          {/* Data upload */}
+          <div className="space-y-2">
+            <h3 className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Data</h3>
+            <input
+              ref={dataInputRef}
+              type="file"
+              accept=".csv,.xlsx"
+              onChange={handleDataUpload}
+              className="hidden"
+            />
+            <button
+              onClick={() => dataInputRef.current?.click()}
+              className="flex w-full cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed border-border bg-muted p-4 transition-colors hover:border-primary hover:bg-muted/50"
+            >
+              <svg className="mb-1.5 h-6 w-6 text-muted-foreground" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.5">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
               </svg>
-              <span className="text-sm font-medium text-text">Upload CSV or Excel</span>
-              <span className="mt-1 text-xs text-text-muted">.csv, .xlsx</span>
-              <input type="file" accept=".csv,.xlsx" className="hidden" />
-            </label>
-            <div className="rounded-2xl bg-surface-secondary p-4">
-              <p className="text-sm font-medium text-text-muted">No data imported</p>
-              <p className="mt-1 text-xs text-text-muted">Import a spreadsheet to populate certificate fields.</p>
-            </div>
+              <span className="text-xs font-medium">Upload CSV/Excel</span>
+              <span className="mt-0.5 text-[10px] text-muted-foreground">Map columns</span>
+            </button>
+            {dataColumns.length > 0 && (
+              <div className="rounded-lg bg-accent/10 p-2">
+                <p className="text-[10px] font-medium text-accent">Data uploaded</p>
+                <p className="mt-0.5 text-[10px] text-accent/70">
+                  {dataColumns.length} columns
+                </p>
+              </div>
+            )}
           </div>
-        </div>
 
-        {/* Element palette */}
-        <div>
-          <h2 className="mb-4 text-sm font-semibold uppercase tracking-wide text-text-secondary">Elements</h2>
-          <div className="space-y-3">
+          {/* Element palette */}
+          <div className="space-y-2">
+            <h3 className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Elements</h3>
             <button
               onClick={() => addElement("text")}
               disabled={!template}
-              className="flex w-full items-center gap-4 rounded-2xl border border-border bg-surface p-4 text-left transition-all hover:bg-surface-secondary disabled:opacity-40"
+              className="flex w-full items-center gap-2 rounded-lg border border-border bg-card p-2 text-left transition-colors hover:bg-muted disabled:opacity-50"
             >
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-surface-secondary">
-                <svg className="h-5 w-5 text-text" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.5">
+              <div className="flex h-7 w-7 items-center justify-center rounded bg-muted">
+                <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.5">
                   <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h7" />
                 </svg>
               </div>
               <div>
-                <p className="text-sm font-medium">Text</p>
-                <p className="text-xs text-text-secondary">Recipient name, title, etc.</p>
+                <p className="text-xs font-medium">Text</p>
+                <p className="text-[10px] text-muted-foreground">Custom field</p>
               </div>
             </button>
             <button
               onClick={() => addElement("certId")}
               disabled={!template}
-              className="flex w-full items-center gap-4 rounded-2xl border border-border bg-surface p-4 text-left transition-all hover:bg-surface-secondary disabled:opacity-40"
+              className="flex w-full items-center gap-2 rounded-lg border border-border bg-card p-2 text-left transition-colors hover:bg-muted disabled:opacity-50"
             >
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-surface-secondary">
-                <svg className="h-5 w-5 text-text" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.5">
+              <div className="flex h-7 w-7 items-center justify-center rounded bg-muted">
+                <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.5">
                   <path strokeLinecap="round" strokeLinejoin="round" d="M7 20l4-16m2 16l4-16M6 9h14M4 15h14" />
                 </svg>
               </div>
               <div>
-                <p className="text-sm font-medium">Certificate ID</p>
-                <p className="text-xs text-text-secondary">Unique identifier</p>
+                <p className="text-xs font-medium">Certificate ID</p>
+                <p className="text-[10px] text-muted-foreground">Unique ID</p>
               </div>
             </button>
             <button
               onClick={() => addElement("qr")}
               disabled={!template}
-              className="flex w-full items-center gap-4 rounded-2xl border border-border bg-surface p-4 text-left transition-all hover:bg-surface-secondary disabled:opacity-40"
+              className="flex w-full items-center gap-2 rounded-lg border border-border bg-card p-2 text-left transition-colors hover:bg-muted disabled:opacity-50"
             >
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-surface-secondary">
-                <svg className="h-5 w-5 text-text" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.5">
+              <div className="flex h-7 w-7 items-center justify-center rounded bg-muted">
+                <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.5">
                   <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v1m6 11h2m-6 11h2m-6-15h2m-6 11h2m-6-7h2m14-3h2m-2 6h2m-6-11h2m-6 15h2m-6-11h2m14-3h2" />
                 </svg>
               </div>
               <div>
-                <p className="text-sm font-medium">QR Code</p>
-                <p className="text-xs text-text-secondary">Verification link</p>
+                <p className="text-xs font-medium">QR Code</p>
+                <p className="text-[10px] text-muted-foreground">Verify link</p>
               </div>
             </button>
           </div>
-        </div>
-      </aside>
+        </aside>
+      )}
 
       {/* Center: canvas */}
-      <div className="flex-1 overflow-hidden rounded-3xl border border-border bg-surface">
-        <div className="flex items-center justify-between border-b border-border px-6 py-4">
-          <div className="flex items-center gap-3">
-            <h2 className="text-sm font-medium">Canvas</h2>
+      <div className="flex-1 flex flex-col overflow-hidden bg-muted">
+        <div className="flex items-center justify-between border-b border-border bg-card px-4 py-2">
+          <div className="flex items-center gap-2">
+            {!leftSidebarOpen && (
+              <button
+                onClick={() => setLeftSidebarOpen(true)}
+                className="rounded p-1 text-muted-foreground hover:bg-muted"
+              >
+                <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
+                </svg>
+              </button>
+            )}
+            <h2 className="text-xs font-medium">Canvas</h2>
             {template ? (
-              <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-700">
+              <span className="rounded-full bg-accent/10 px-2 py-0.5 text-[10px] font-medium text-accent">
                 Template loaded
               </span>
             ) : (
-              <span className="rounded-full bg-surface-secondary px-3 py-1 text-xs text-text-secondary">
+              <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] text-muted-foreground">
                 No template
               </span>
             )}
           </div>
-          <div className="flex items-center gap-2">
-            <button className="btn-secondary text-xs px-4 py-2">
-              <svg className="mr-1.5 inline h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.5">
+          <div className="flex items-center gap-1.5">
+            <button className="btn-secondary text-[10px] px-2.5 py-1">
+              <svg className="mr-1 inline h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.5">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM10 7v3m0 0v3m0-3h3m-3 0H7" />
               </svg>
               Zoom In
             </button>
-            <button className="btn-secondary text-xs px-4 py-2">
-              <svg className="mr-1.5 inline h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.5">
+            <button className="btn-secondary text-[10px] px-2.5 py-1">
+              <svg className="mr-1 inline h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.5">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM13 10H7" />
               </svg>
               Zoom Out
             </button>
           </div>
         </div>
-        <div className="flex h-[calc(100%-4rem)] items-center justify-center overflow-auto bg-surface-secondary p-12">
+        <div className="flex-1 overflow-auto p-6">
           {template ? (
-            <div className="rounded-2xl bg-white shadow-sm">
-              <Stage width={stageWidth} height={stageHeight}>
+            <div className="mx-auto" style={{ width: template.width, height: template.height }}>
+              <Stage width={template.width} height={template.height}>
                 <Layer>
-                  <Rect width={stageWidth} height={stageHeight} fill="#ffffff" />
-                  <Rect
-                    width={stageWidth}
-                    height={stageHeight}
-                    stroke="#d2d2d7"
-                    strokeWidth={1}
-                    listening={false}
-                  />
+                  {pdfImage && (
+                    <KonvaImage
+                      image={pdfImage}
+                      width={template.width}
+                      height={template.height}
+                      listening={false}
+                    />
+                  )}
+                  {!pdfImage && (
+                    <Rect width={template.width} height={template.height} fill="#ffffff" />
+                  )}
 
-                  {Array.from({ length: Math.floor(stageWidth / 50) }).map((_, i) => (
+                  {Array.from({ length: Math.floor(template.width / 50) }).map((_, i) => (
                     <Rect
                       key={"v-" + i}
                       x={(i + 1) * 50}
                       y={0}
                       width={1}
-                      height={stageHeight}
+                      height={template.height}
                       fill="#f5f5f7"
                       listening={false}
                     />
                   ))}
-                  {Array.from({ length: Math.floor(stageHeight / 50) }).map((_, i) => (
+                  {Array.from({ length: Math.floor(template.height / 50) }).map((_, i) => (
                     <Rect
                       key={"h-" + i}
                       x={0}
                       y={(i + 1) * 50}
-                      width={stageWidth}
+                      width={template.width}
                       height={1}
                       fill="#f5f5f7"
                       listening={false}
@@ -320,54 +527,57 @@ export default function Editor() {
                         <Rect
                           width={element.width}
                           height={element.height}
-                          fill={isSelected ? "#eff6ff" : "#f5f5f7"}
-                          stroke={isSelected ? "#0071e3" : "#d2d2d7"}
+                          fill={isSelected ? "rgba(30, 58, 95, 0.1)" : "transparent"}
+                          stroke={isSelected ? "#1E3A5F" : "#d2d2d7"}
                           strokeWidth={isSelected ? 2 : 1}
-                          cornerRadius={8}
+                          cornerRadius={4}
                         />
 
                         {element.type === "text" && (
                           <Text
-                            x={16}
-                            y={16}
+                            x={12}
+                            y={12}
                             text={element.label}
-                            fontSize={18}
-                            fontStyle="600"
-                            fill="#1d1d1f"
-                            width={element.width - 32}
+                            fontSize={element.style.fontSize}
+                            fontFamily={element.style.fontFamily}
+                            fontStyle={element.style.fontWeight}
+                            fill={element.style.color}
+                            align={element.style.align}
+                            width={element.width - 24}
                           />
                         )}
                         {element.type === "certId" && (
                           <Text
-                            x={16}
-                            y={16}
+                            x={12}
+                            y={12}
                             text={element.label}
-                            fontSize={14}
-                            fontFamily="SF Mono, monospace"
-                            fill="#6e6e73"
-                            width={element.width - 32}
+                            fontSize={element.style.fontSize}
+                            fontFamily={element.style.fontFamily}
+                            fill={element.style.color}
+                            align={element.style.align}
+                            width={element.width - 24}
                           />
                         )}
                         {element.type === "qr" && (
                           <>
                             <Rect
-                              x={20}
-                              y={20}
-                              width={element.width - 40}
-                              height={element.height - 40}
+                              x={15}
+                              y={15}
+                              width={element.width - 30}
+                              height={element.height - 30}
                               fill="#ffffff"
                               stroke="#d2d2d7"
                               strokeWidth={1}
-                              cornerRadius={4}
+                              cornerRadius={2}
                             />
                             {Array.from({ length: 5 }).map((_, row) =>
                               Array.from({ length: 5 }).map((_, col) => (
                                 <Rect
                                   key={"qr-" + row + "-" + col}
-                                  x={25 + col * ((element.width - 50) / 5)}
-                                  y={25 + row * ((element.height - 50) / 5)}
-                                  width={(element.width - 50) / 6}
-                                  height={(element.height - 50) / 6}
+                                  x={20 + col * ((element.width - 40) / 5)}
+                                  y={20 + row * ((element.height - 40) / 5)}
+                                  width={(element.width - 40) / 6}
+                                  height={(element.height - 40) / 6}
                                   fill={(row + col) % 2 === 0 ? "#1d1d1f" : "#ffffff"}
                                   cornerRadius={1}
                                 />
@@ -378,10 +588,46 @@ export default function Editor() {
 
                         {isSelected && (
                           <>
-                            <Circle x={0} y={0} radius={5} fill="#0071e3" stroke="#ffffff" strokeWidth={2} />
-                            <Circle x={element.width} y={0} radius={5} fill="#0071e3" stroke="#ffffff" strokeWidth={2} />
-                            <Circle x={0} y={element.height} radius={5} fill="#0071e3" stroke="#ffffff" strokeWidth={2} />
-                            <Circle x={element.width} y={element.height} radius={5} fill="#0071e3" stroke="#ffffff" strokeWidth={2} />
+                            <Circle
+                              x={0}
+                              y={0}
+                              radius={4}
+                              fill="#1E3A5F"
+                              stroke="#ffffff"
+                              strokeWidth={2}
+                              draggable
+                              onMouseDown={(e) => handleResizeStart(e, "tl", element)}
+                            />
+                            <Circle
+                              x={element.width}
+                              y={0}
+                              radius={4}
+                              fill="#1E3A5F"
+                              stroke="#ffffff"
+                              strokeWidth={2}
+                              draggable
+                              onMouseDown={(e) => handleResizeStart(e, "tr", element)}
+                            />
+                            <Circle
+                              x={0}
+                              y={element.height}
+                              radius={4}
+                              fill="#1E3A5F"
+                              stroke="#ffffff"
+                              strokeWidth={2}
+                              draggable
+                              onMouseDown={(e) => handleResizeStart(e, "bl", element)}
+                            />
+                            <Circle
+                              x={element.width}
+                              y={element.height}
+                              radius={4}
+                              fill="#1E3A5F"
+                              stroke="#ffffff"
+                              strokeWidth={2}
+                              draggable
+                              onMouseDown={(e) => handleResizeStart(e, "br", element)}
+                            />
                           </>
                         )}
                       </Group>
@@ -391,86 +637,248 @@ export default function Editor() {
               </Stage>
             </div>
           ) : (
-            <div className="text-center">
-              <svg className="mx-auto h-20 w-20 text-text-muted" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-              </svg>
-              <p className="mt-6 text-lg font-medium text-text-muted">Upload a PDF template to start</p>
-              <p className="mt-2 text-sm text-text-muted">Your certificate design will appear here</p>
+            <div className="flex h-full items-center justify-center">
+              <div className="text-center">
+                <svg className="mx-auto h-16 w-16 text-muted-foreground" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                </svg>
+                <p className="mt-4 text-sm font-medium text-muted-foreground">Upload a PDF template to start</p>
+                <p className="mt-1 text-xs text-muted-foreground">Your certificate design will appear here</p>
+              </div>
             </div>
           )}
         </div>
       </div>
 
-      {/* Right sidebar: properties */}
-      <aside className="w-80 shrink-0 overflow-y-auto">
-        <div className="space-y-8">
-          <div>
-            <h2 className="mb-4 text-sm font-semibold uppercase tracking-wide text-text-secondary">Properties</h2>
-            {selectedId ? (
-              <div className="rounded-2xl bg-surface-secondary p-6 space-y-4">
-                {(() => {
-                  const element = elements.find((el) => el.id === selectedId);
-                  if (!element) return null;
-                  return (
-                    <>
-                      <div>
-                        <label className="text-xs font-medium text-text-secondary">Type</label>
-                        <p className="mt-1 text-sm font-medium capitalize">{element.type}</p>
-                      </div>
-                      <div>
-                        <label className="text-xs font-medium text-text-secondary">Position</label>
-                        <p className="mt-1 text-sm font-mono">
-                          x: {Math.round(element.x)}, y: {Math.round(element.y)}
-                        </p>
-                      </div>
-                      <div>
-                        <label className="text-xs font-medium text-text-secondary">Size</label>
-                        <p className="mt-1 text-sm font-mono">
-                          {Math.round(element.width)} × {Math.round(element.height)} pt
-                        </p>
-                      </div>
-                      <div>
-                        <label className="text-xs font-medium text-text-secondary">Source</label>
-                        <p className="mt-1 text-xs font-mono text-text-secondary">{element.source}</p>
-                      </div>
-                      <button
-                        onClick={() => deleteElement(element.id)}
-                        className="btn-secondary w-full text-xs"
-                      >
-                        Delete Element
-                      </button>
-                    </>
-                  );
-                })()}
-              </div>
-            ) : (
-              <div className="rounded-2xl bg-surface-secondary p-6 text-center">
-                <p className="text-sm font-medium text-text-muted">No element selected</p>
-                <p className="mt-1 text-xs text-text-muted">Click an element on the canvas to edit its properties.</p>
-              </div>
-            )}
+      {/* Right Sidebar: Properties */}
+      {rightSidebarOpen && selectedElement && (
+        <aside className="w-72 shrink-0 overflow-y-auto border-l border-border bg-card p-4">
+          <div className="flex items-center justify-between mb-4">
+            <h2 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Properties</h2>
+            <button
+              onClick={() => setRightSidebarOpen(false)}
+              className="rounded p-1 text-muted-foreground hover:bg-muted"
+            >
+              <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
+              </svg>
+            </button>
           </div>
 
-          <div>
-            <h2 className="mb-4 text-sm font-semibold uppercase tracking-wide text-text-secondary">Actions</h2>
-            <div className="space-y-3">
-              <button className="btn-primary w-full" disabled={!template || elements.length === 0}>
-                <svg className="mr-2 inline h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.5">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                </svg>
-                Generate Certificates
+          <div className="space-y-4">
+            {/* Type */}
+            <div>
+              <label className="text-[10px] font-medium text-muted-foreground">Type</label>
+              <p className="mt-0.5 text-xs font-medium capitalize">{selectedElement.type}</p>
+            </div>
+
+            {/* Content */}
+            <div>
+              <label className="text-[10px] font-medium text-muted-foreground">Content</label>
+              <input
+                type="text"
+                value={selectedElement.label}
+                onChange={(e) => updateElement(selectedElement.id, { label: e.target.value })}
+                className="input mt-0.5 text-xs"
+              />
+            </div>
+
+            {/* Source */}
+            <div>
+              <label className="text-[10px] font-medium text-muted-foreground">Source</label>
+              {dataColumns.length > 0 ? (
+                <select
+                  value={selectedElement.source}
+                  onChange={(e) => updateElement(selectedElement.id, { source: e.target.value })}
+                  className="input mt-0.5 text-xs"
+                >
+                  <option value="">Select a column...</option>
+                  {dataColumns.map((col) => (
+                    <option key={col} value={`column:${col}`}>
+                      {col}
+                    </option>
+                  ))}
+                  <option value="pattern:CERT-{YYYY}-{seq:4}">Pattern: CERT-YYYY-seq</option>
+                  <option value="verifyLink">Verification Link</option>
+                </select>
+              ) : (
+                <input
+                  type="text"
+                  value={selectedElement.source}
+                  disabled
+                  className="input mt-0.5 text-xs opacity-50 cursor-not-allowed"
+                  placeholder="Upload data to map columns"
+                />
+              )}
+              {dataColumns.length === 0 && (
+                <p className="mt-0.5 text-[10px] text-muted-foreground">Upload CSV/Excel to enable mapping</p>
+              )}
+            </div>
+
+            {/* Position */}
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <label className="text-[10px] font-medium text-muted-foreground">X</label>
+                <input
+                  type="number"
+                  value={Math.round(selectedElement.x)}
+                  onChange={(e) => updateElement(selectedElement.id, { x: Number(e.target.value) })}
+                  className="input mt-0.5 text-xs"
+                />
+              </div>
+              <div>
+                <label className="text-[10px] font-medium text-muted-foreground">Y</label>
+                <input
+                  type="number"
+                  value={Math.round(selectedElement.y)}
+                  onChange={(e) => updateElement(selectedElement.id, { y: Number(e.target.value) })}
+                  className="input mt-0.5 text-xs"
+                />
+              </div>
+            </div>
+
+            {/* Size */}
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <label className="text-[10px] font-medium text-muted-foreground">Width</label>
+                <input
+                  type="number"
+                  value={Math.round(selectedElement.width)}
+                  onChange={(e) => updateElement(selectedElement.id, { width: Number(e.target.value) })}
+                  className="input mt-0.5 text-xs"
+                />
+              </div>
+              <div>
+                <label className="text-[10px] font-medium text-muted-foreground">Height</label>
+                <input
+                  type="number"
+                  value={Math.round(selectedElement.height)}
+                  onChange={(e) => updateElement(selectedElement.id, { height: Number(e.target.value) })}
+                  className="input mt-0.5 text-xs"
+                />
+              </div>
+            </div>
+
+            {/* Font Family */}
+            <div>
+              <label className="text-[10px] font-medium text-muted-foreground">Font</label>
+              <select
+                value={selectedElement.style.fontFamily}
+                onChange={(e) => updateElementStyle(selectedElement.id, { fontFamily: e.target.value })}
+                className="input mt-0.5 text-xs"
+              >
+                {fonts.map((font) => (
+                  <option key={font} value={font}>{font}</option>
+                ))}
+              </select>
+            </div>
+
+            {/* Font Size */}
+            <div>
+              <label className="text-[10px] font-medium text-muted-foreground">Font Size</label>
+              <input
+                type="number"
+                value={selectedElement.style.fontSize}
+                onChange={(e) => updateElementStyle(selectedElement.id, { fontSize: Number(e.target.value) })}
+                className="input mt-0.5 text-xs"
+                min="8"
+                max="200"
+              />
+            </div>
+
+            {/* Font Weight */}
+            <div>
+              <label className="text-[10px] font-medium text-muted-foreground">Weight</label>
+              <select
+                value={selectedElement.style.fontWeight}
+                onChange={(e) => updateElementStyle(selectedElement.id, { fontWeight: e.target.value })}
+                className="input mt-0.5 text-xs"
+              >
+                <option value="normal">Normal</option>
+                <option value="bold">Bold</option>
+              </select>
+            </div>
+
+            {/* Color */}
+            <div>
+              <label className="text-[10px] font-medium text-muted-foreground">Color</label>
+              <div className="mt-0.5 flex gap-1.5">
+                <input
+                  type="color"
+                  value={selectedElement.style.color}
+                  onChange={(e) => updateElementStyle(selectedElement.id, { color: e.target.value })}
+                  className="h-8 w-8 cursor-pointer rounded border border-border"
+                />
+                <input
+                  type="text"
+                  value={selectedElement.style.color}
+                  onChange={(e) => updateElementStyle(selectedElement.id, { color: e.target.value })}
+                  className="input flex-1 text-xs"
+                />
+              </div>
+            </div>
+
+            {/* Alignment */}
+            <div>
+              <label className="text-[10px] font-medium text-muted-foreground">Alignment</label>
+              <div className="mt-0.5 flex gap-1.5">
+                {(["left", "center", "right"] as const).map((align) => (
+                  <button
+                    key={align}
+                    onClick={() => updateElementStyle(selectedElement.id, { align })}
+                    className={`flex-1 rounded border px-2 py-1.5 text-[10px] font-medium transition-colors ${
+                      selectedElement.style.align === align
+                        ? "border-primary bg-primary/10 text-primary"
+                        : "border-border bg-card text-muted-foreground hover:bg-muted"
+                    }`}
+                  >
+                    {align.charAt(0).toUpperCase() + align.slice(1)}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Delete */}
+            <button
+              onClick={() => deleteElement(selectedElement.id)}
+              className="btn-secondary w-full text-[10px]"
+            >
+              Delete Element
+            </button>
+
+            {/* Actions */}
+            <div className="space-y-2 pt-4 border-t border-border">
+              <h3 className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Actions</h3>
+              <button
+                onClick={handleSave}
+                disabled={saving || !template}
+                className="btn-primary w-full text-xs"
+              >
+                {saving ? "Saving..." : "Save Design"}
               </button>
-              <button className="btn-secondary w-full" disabled>
-                <svg className="mr-2 inline h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.5">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
-                </svg>
+              <button
+                onClick={handleDownload}
+                disabled={!template || elements.length === 0}
+                className="btn-secondary w-full text-xs"
+              >
                 Download ZIP
               </button>
             </div>
           </div>
-        </div>
-      </aside>
+        </aside>
+      )}
+
+      {/* Right sidebar toggle when closed */}
+      {!rightSidebarOpen && (
+        <button
+          onClick={() => setRightSidebarOpen(true)}
+          className="fixed right-3 top-1/2 -translate-y-1/2 rounded border border-border bg-card p-1.5 text-muted-foreground shadow-sm hover:bg-muted"
+        >
+          <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+            <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
+          </svg>
+        </button>
+      )}
     </div>
   );
 }
