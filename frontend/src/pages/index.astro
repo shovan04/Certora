@@ -3,104 +3,98 @@ import BaseLayout from "../layouts/BaseLayout.astro";
 ---
 
 <BaseLayout title="Home">
-  <section class="py-16 text-center">
-    <h1 class="text-5xl font-bold tracking-tight text-text sm:text-6xl">
-      Bulk certificates,<br />
-      <span class="text-brand-600">made simple.</span>
+  <section class="py-24 text-center">
+    <h1 class="text-6xl font-semibold tracking-tight text-text sm:text-7xl">
+      Certificates,<br />
+      <span class="text-brand">simplified.</span>
     </h1>
-    <p class="mx-auto mt-6 max-w-2xl text-lg text-text-secondary">
-      Upload a PDF template, import your data, place fields on a canvas, and generate hundreds of
-      personalised certificates in minutes.
+    <p class="mx-auto mt-6 max-w-2xl text-xl text-text-secondary">
+      Upload a PDF template, import your data, and generate hundreds of personalised certificates in minutes.
     </p>
-    <div class="mt-10 flex items-center justify-center gap-4">
-      <a href="/editor" class="btn-primary text-base px-6 py-3">
-        Open Editor
+    <div class="mt-12 flex items-center justify-center gap-4">
+      <a href="/editor" class="btn-primary text-base">
+        Get Started
       </a>
-      <a href="/jobs" class="btn-secondary text-base px-6 py-3">
+      <a href="/jobs" class="btn-secondary text-base">
         View Jobs
       </a>
     </div>
   </section>
 
-  <section class="mt-20 grid gap-6 sm:grid-cols-3">
-    <div class="card">
-      <div class="mb-4 grid h-12 w-12 place-items-center rounded-lg bg-brand-50 text-brand-600">
-        <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+  <section class="mt-32 grid gap-8 sm:grid-cols-3">
+    <div class="text-center">
+      <div class="mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-2xl bg-surface-secondary">
+        <svg class="h-8 w-8 text-text" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
           <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
         </svg>
       </div>
-      <h3 class="text-lg font-semibold">Upload Template</h3>
-      <p class="mt-2 text-sm text-text-secondary">
-        Import your PDF certificate template. We'll extract the page dimensions and let you place
-        fields precisely.
+      <h3 class="text-xl font-semibold">Upload Template</h3>
+      <p class="mt-3 text-text-secondary">
+        Import your PDF certificate template. We'll extract the page dimensions and let you place fields precisely.
       </p>
     </div>
 
-    <div class="card">
-      <div class="mb-4 grid h-12 w-12 place-items-center rounded-lg bg-brand-50 text-brand-600">
-        <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+    <div class="text-center">
+      <div class="mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-2xl bg-surface-secondary">
+        <svg class="h-8 w-8 text-text" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
           <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M3 14h18m-9-4v8m-7 0h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
         </svg>
       </div>
-      <h3 class="text-lg font-semibold">Import Data</h3>
-      <p class="mt-2 text-sm text-text-secondary">
-        Upload a CSV or Excel file with recipient names, IDs, or any custom fields. Map columns to
-        your template elements.
+      <h3 class="text-xl font-semibold">Import Data</h3>
+      <p class="mt-3 text-text-secondary">
+        Upload a CSV or Excel file with recipient names, IDs, or any custom fields. Map columns to your template elements.
       </p>
     </div>
 
-    <div class="card">
-      <div class="mb-4 grid h-12 w-12 place-items-center rounded-lg bg-brand-50 text-brand-600">
-        <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+    <div class="text-center">
+      <div class="mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-2xl bg-surface-secondary">
+        <svg class="h-8 w-8 text-text" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
           <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
         </svg>
       </div>
-      <h3 class="text-lg font-semibold">Generate & Download</h3>
-      <p class="mt-2 text-sm text-text-secondary">
-        Generate all certificates in the background. Track progress, retry failures, and download a
-        single ZIP file.
+      <h3 class="text-xl font-semibold">Generate & Download</h3>
+      <p class="mt-3 text-text-secondary">
+        Generate all certificates in the background. Track progress, retry failures, and download a single ZIP file.
       </p>
     </div>
   </section>
 
-  <section class="mt-20 card">
-    <h2 class="text-2xl font-bold">How it works</h2>
-    <ol class="mt-6 space-y-4">
-      <li class="flex gap-4">
-        <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-600 text-sm font-bold text-white">1</span>
+  <section class="mt-32 rounded-3xl bg-surface-secondary p-12">
+    <h2 class="text-3xl font-semibold tracking-tight">How it works</h2>
+    <ol class="mt-10 space-y-8">
+      <li class="flex gap-6">
+        <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand text-sm font-semibold text-white">1</span>
         <div>
-          <h3 class="font-semibold">Upload your PDF template</h3>
-          <p class="mt-1 text-sm text-text-secondary">
+          <h3 class="text-lg font-semibold">Upload your PDF template</h3>
+          <p class="mt-2 text-text-secondary">
             Choose the certificate design you want to use. We'll extract the page size and rotation.
           </p>
         </div>
       </li>
-      <li class="flex gap-4">
-        <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-600 text-sm font-bold text-white">2</span>
+      <li class="flex gap-6">
+        <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand text-sm font-semibold text-white">2</span>
         <div>
-          <h3 class="font-semibold">Import your data</h3>
-          <p class="mt-1 text-sm text-text-secondary">
+          <h3 class="text-lg font-semibold">Import your data</h3>
+          <p class="mt-2 text-text-secondary">
             Upload a CSV or Excel file with recipient information. Preview the columns and rows.
           </p>
         </div>
       </li>
-      <li class="flex gap-4">
-        <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-600 text-sm font-bold text-white">3</span>
+      <li class="flex gap-6">
+        <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand text-sm font-semibold text-white">3</span>
         <div>
-          <h3 class="font-semibold">Place elements on the canvas</h3>
-          <p class="mt-1 text-sm text-text-secondary">
-            Drag text fields, certificate IDs, and QR codes onto the template. Bind each element to
-            a data column or pattern.
+          <h3 class="text-lg font-semibold">Place elements on the canvas</h3>
+          <p class="mt-2 text-text-secondary">
+            Drag text fields, certificate IDs, and QR codes onto the template. Bind each element to a data column or pattern.
           </p>
         </div>
       </li>
-      <li class="flex gap-4">
-        <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-600 text-sm font-bold text-white">4</span>
+      <li class="flex gap-6">
+        <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand text-sm font-semibold text-white">4</span>
         <div>
-          <h3 class="font-semibold">Generate and download</h3>
-          <p class="mt-1 text-sm text-text-secondary">
-            Click generate to create all certificates. Track progress, retry any failures, and
-            download a ZIP file with all PDFs.
+          <h3 class="text-lg font-semibold">Generate and download</h3>
+          <p class="mt-2 text-text-secondary">
+            Click generate to create all certificates. Track progress, retry any failures, and download a ZIP file with all PDFs.
           </p>
         </div>
       </li>
