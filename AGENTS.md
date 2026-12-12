@@ -11,6 +11,11 @@ If code and these files disagree, stop and ask.
 ## Project
 Users upload a PDF template and Excel or CSV data, place fields on a canvas, generate certificates through a Redis queue and download a ZIP.
 
+**Current scope (v1):**
+- No authentication (anonymous access)
+- No image upload (text, certificate ID, and QR elements only)
+- Frontend-first approach: build a clean, minimal UI before backend integration
+
 ## Stack
 Astro (static) with React islands, Tailwind CSS, Hono on Cloudflare Workers, D1 with Prisma, R2, Upstash Redis, pdf-lib.
 

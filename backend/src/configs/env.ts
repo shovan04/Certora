@@ -16,9 +16,6 @@ const RawEnvSchema = z.object({
   ENVIRONMENT: z.enum(["development", "production"]).optional(),
   UPSTASH_REDIS_REST_URL: optionalUrl,
   UPSTASH_REDIS_REST_TOKEN: optionalSecret,
-  GOOGLE_CLIENT_ID: optionalSecret,
-  GOOGLE_CLIENT_SECRET: optionalSecret,
-  SESSION_SECRET: optionalSecret,
 });
 
 /**
@@ -41,16 +38,9 @@ export function parseEnv(env: Env): AppConfig {
       ? { url: values.UPSTASH_REDIS_REST_URL, token: values.UPSTASH_REDIS_REST_TOKEN }
       : null;
 
-  const google =
-    values.GOOGLE_CLIENT_ID && values.GOOGLE_CLIENT_SECRET
-      ? { clientId: values.GOOGLE_CLIENT_ID, clientSecret: values.GOOGLE_CLIENT_SECRET }
-      : null;
-
   return {
     environment,
     isProduction: environment === "production",
     redis,
-    google,
-    sessionSecret: values.SESSION_SECRET ?? null,
   };
 }
