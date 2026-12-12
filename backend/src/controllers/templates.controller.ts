@@ -11,6 +11,9 @@ import type { AppEnv } from "../interfaces/env.interface";
 export class TemplatesController {
   async upload(c: Context<AppEnv>) {
     const user = c.get("user");
+    if (!user) {
+      throw new Error("User not authenticated");
+    }
     const formData = await c.req.formData();
     const file = formData.get("file");
 
@@ -79,6 +82,9 @@ export class TemplatesController {
 
   async list(c: Context<AppEnv>) {
     const user = c.get("user");
+    if (!user) {
+      throw new Error("User not authenticated");
+    }
     const prisma = createPrismaClient(c.env);
     const templates = await prisma.template.findMany({
       where: { userId: user.id },
@@ -97,6 +103,9 @@ export class TemplatesController {
 
   async preview(c: Context<AppEnv>) {
     const user = c.get("user");
+    if (!user) {
+      throw new Error("User not authenticated");
+    }
     const id = c.req.param("id");
 
     const prisma = createPrismaClient(c.env);

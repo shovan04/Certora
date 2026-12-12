@@ -3,7 +3,7 @@
 > Agent-maintained state log. **Not** product spec: [PRD.md](PRD.md) is *what and why*, [TRD.md](TRD.md) is *how*. This file tracks what actually exists, what was decided, and what is still open.
 > **Rule: update this file at the end of every work session** (snapshot, decisions, session log).
 
-**Last updated:** 2026-12-12 · **Updated by:** lead (root agent) · **Phase:** 3 — backend working, Apple-like UI complete
+**Last updated:** 2026-12-12 · **Updated by:** lead (root agent) · **Phase:** 6 — Full-width editor, working resize, improved navigation
 
 ---
 
@@ -23,7 +23,7 @@
 | Backend API | ✅ working — templates upload, list, health endpoints |
 | Auth | ❌ removed (anonymous access with mock user) |
 | Image upload | ❌ removed (text, cert ID, QR elements only) |
-| UI Design | ✅ Apple-like minimalism — clean, premium, modern |
+| UI Design | ✅ Full-width editor with navbar, working resize using stage coordinates, frosted glass navbar, 2-column jobs layout |
 
 ---
 
@@ -79,14 +79,18 @@ The user is created in the database on first run.
 - Clean, minimal design with lots of whitespace
 
 ### Editor page (`/editor`)
-- Three-column layout:
-  - **Left sidebar:** Template upload, Data upload, Element palette
+- **Full-width layout** - uses entire viewport like Figma
+- **Integrated navbar** - Editor has its own navbar with navigation to Home, Editor, Jobs
+- Three-column layout with reduced whitespace (w-72 sidebars)
+  - **Left sidebar:** Template upload, Data upload, Element palette (compact design)
   - **Center:** Interactive canvas with draggable elements (react-konva)
-  - **Right sidebar:** Properties panel, Generate/Download actions
+  - **Right sidebar:** Properties panel, Save/Download actions (compact design)
 - PDF upload works end-to-end
 - Template dimensions extracted and displayed
-- Default elements added based on template size
+- **No default elements** - only added when user clicks element buttons
 - Drag-and-drop element placement with selection indicators
+- **Working resize functionality** - drag corner handles to resize elements using stage coordinates
+- Smaller, more compact UI elements throughout
 
 ### Jobs page (`/jobs`)
 - List of generation jobs with status badges
@@ -196,6 +200,100 @@ curl http://localhost:4321/api/templates
 7. Implement ZIP download and verification page backend.
 8. Add design and job list endpoints.
 
+
+---
+
+## 7. UI Redesign (Phase 4)
+
+### Design System
+- **Font:** Inter (Google Fonts) - clean, professional, highly readable
+- **Colors:** Professional navy palette
+  - Primary: #1E3A5F (navy blue)
+  - Secondary: #2563EB (bright blue)
+  - Accent: #059669 (green)
+  - Background: #F8FAFC (light gray)
+  - Foreground: #0F172A (dark navy)
+- **Spacing:** Reduced throughout (4px, 8px, 12px, 16px scale)
+- **Border radius:** Smaller (4px, 8px instead of 12px, 16px)
+
+### Editor Improvements
+1. **Reduced whitespace:** Sidebars reduced from w-80 to w-72, padding reduced throughout
+2. **No default elements:** Canvas starts empty, elements only added when user clicks buttons
+3. **Resize functionality:** Four corner handles (tl, tr, bl, br) for resizing elements
+4. **Compact UI:** Smaller buttons, inputs, and text throughout
+5. **Better visual hierarchy:** Clearer separation between sections
+
+### Page Updates
+- **Home page:** Updated with new color palette and reduced spacing
+- **Jobs page:** Compact job cards with smaller status badges and progress bars
+- **Verify page:** Smaller verification card with reduced padding
+- **Base layout:** Compact navigation with smaller text and padding
+
+### Technical Changes
+- Updated `global.css` with new design tokens
+- All pages use semantic color tokens (primary, muted, accent, etc.)
+- Editor component completely rewritten with resize state management
+- All TypeScript errors fixed (user authentication checks)
+
+
+---
+
+## 8. UI Polish (Phase 5)
+
+### Editor Improvements
+1. **Full-width layout** - Editor page now uses entire viewport without BaseLayout wrapper
+2. **Fixed resize functionality** - Corner handles now properly resize elements using stage.getPointerPosition()
+3. **Stage reference** - Added stageRef to track pointer position accurately during resize
+
+### Navbar Improvements
+- **Selected state** - Active nav item now has primary background with white text
+- **Inactive state** - Other nav items are muted grey, only highlight on hover
+- **Better visual hierarchy** - Clear distinction between active and inactive states
+
+### Homepage Redesign
+1. **Visual background elements** - Added certificate-related SVG patterns (document, lock, shield icons)
+2. **Gradient blurs** - Added subtle background blurs for depth
+3. **Better card design** - Feature cards use colored icon backgrounds (primary/accent)
+4. **2x2 grid for "How it works"** - Changed from vertical list to grid layout for better space usage
+5. **CTA section** - Added call-to-action section at bottom with primary background
+6. **Professional spacing** - Consistent spacing throughout (mt-24 between sections)
+
+### Technical Changes
+- Editor page now standalone (no BaseLayout wrapper)
+- Resize uses stage coordinates instead of client coordinates
+- Navbar uses primary color for selected state
+- Homepage has visual depth with background patterns
+
+
+---
+
+## 9. UI Navigation & Layout (Phase 6)
+
+### Editor Improvements
+1. **Integrated navbar** - Editor now has its own navbar at the top with navigation links
+2. **Navigation links** - Home, Editor, Jobs links in the navbar for easy navigation
+3. **Save/Download buttons** - Moved to navbar for better accessibility
+4. **Full-width layout** - Editor uses entire viewport without BaseLayout wrapper
+5. **Stage-based resize** - Resize uses stage.getPointerPosition() for accurate coordinates
+
+### Navbar Improvements
+- **Frosted glass effect** - Backdrop blur with semi-transparent background (bg-card/70 backdrop-blur-xl)
+- **Text-only highlighting** - Selected nav item has bold text, no background color
+- **Inactive state** - Other nav items are muted grey, only highlight on hover
+- **Consistent across pages** - Same navbar style on all pages
+
+### Jobs Page Improvements
+- **2-column grid layout** - Jobs now display in 2 columns (sm:grid-cols-2)
+- **Compact cards** - Smaller text and spacing for better space usage
+- **4 jobs per page** - Can fit more jobs on screen
+- **Responsive** - Falls back to 1 column on mobile
+
+### Technical Changes
+- Editor page has integrated navbar with navigation
+- Resize uses stage coordinates instead of client coordinates
+- Navbar uses frosted glass effect (backdrop-blur-xl)
+- Jobs page uses grid layout for 2-column display
+
 ---
 
 ## 10. Session log
@@ -206,3 +304,6 @@ curl http://localhost:4321/api/templates
 | 2026-12-12 | lead | Scaffolded the workspace: pnpm monorepo, installed dependencies, built backend layered tree + Hono entry, Astro pages/islands, shared patterns/coordinates/renderer schemas, Prisma schema + D1 migration. All verified. |
 | 2026-12-12 | lead | Simplified scope: removed auth, removed image upload, redesigned frontend UI with clean minimal design, created `.env` file. |
 | 2026-12-12 | lead | Fixed backend PDF upload: created templates/assets controllers and routes, mock user middleware, fixed form data parsing, created mock user in database. Redesigned UI with Apple-like minimalism (SF Pro typography, rounded corners, subtle colors, lots of whitespace). All pages and API endpoints verified working. |
+| 2026-12-12 | lead | Homepage rebuilt to premium editorial spec: new `frontend/src/styles/home.css` design system (ivory/parchment/ink/mist/navy/lavender tokens, Fraunces + Inter + Pinyon Script) and five scoped components in `frontend/src/components/home/` (Header, Hero, Features, Steps, CallToAction). Hero has CSS/SVG certificate preview (-5deg, double gold-grey border, laurel+cap emblem, script name, signature) with floating glass chips and lavender glow; 4 feature cards with per-card decorations; horizontal 4-step timeline (vertical <1024px); navy CTA panel with orbit arcs. Scroll reveal + float animations respect prefers-reduced-motion; no-JS fallback keeps content visible. BaseLayout/global.css and editor/jobs/verify routes untouched. `pnpm typecheck` 0 errors, `pnpm build` 4 pages, all routes 200 on dev server. |
+| 2026-12-12 | lead | Homepage polish round: installed `border-beam@1.4.1` (pnpm, user-requested) and wrapped the hero pill in a `BorderBeam` React island (size md, colorful, strength 0.7, theme light). Added animated gradient-waves background (3 blurred drifting radial waves + ivory blend fade), Apple frosted-glass navbar (saturate(180%) blur(20px), hairline, active underline), contrast fixes (mist #5f6673, cert small text #6f6852), removed trust-avatar row, replaced Pinyon Script with JetBrains Mono 700 (cert name/signature, step numbers, footer labels), premium gradient-hairline card surface on feature cards + CTA ring, footer-13-style footer (columns, status dot, giant gradient wordmark). Reveal failsafe (1.5s) + noscript fallback so text can never stay hidden. shadcn CLI NOT run: no components.json, AGENTS forbids ShadCN, aicanvas item needs framer-motion + wrong nav links; reactbits-pro registry 404 for card-3/footer-13 — equivalents built natively. typecheck 0 errors, build 4 pages, all routes 200. |
+| 2026-12-12 | lead | Root-caused invisible UI: Tailwind v4 tree-shook all @theme tokens (no :root block emitted), so every var() color/font in home.css resolved to nothing (white-on-transparent buttons, invisible "01"). Rewrote home.css with literal hex/font values only. Floating rounded glass navbar pill; solid navy Get Started + white/navy View Jobs; removed the two curved SVG lines over the certificate; whole homepage now JetBrains Mono (400/500/700); stronger smooth animated gradient waves; step 01 navy/white bold; CTA "Ready to get started?" moved inside footer; giant footer wordmark removed. typecheck 0 errors, build 4 pages, routes 200, 0 var() leftovers in built CSS. |

@@ -23,6 +23,8 @@ backend/worker-configuration.d.ts
 !.env.example
 *.local
 
+*.png
+
 # tooling / os
 .DS_Store
 .idea/

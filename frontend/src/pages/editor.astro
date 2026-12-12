@@ -1,8 +1,17 @@
 ---
-import BaseLayout from "../layouts/BaseLayout.astro";
 import Editor from "../components/Editor";
 ---
 
-<BaseLayout title="Editor">
-  <Editor client:only="react" />
-</BaseLayout>
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>Editor · Certora</title>
+    <link rel="stylesheet" href="/src/styles/global.css" />
+  </head>
+  <body class="h-screen overflow-hidden bg-background">
+    <Editor client:only="react" />
+  </body>
+</html>

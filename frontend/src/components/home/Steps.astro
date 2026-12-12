@@ -1,0 +1,31 @@
+---
+const steps = [
+  { num: "01", title: "Upload your template", desc: "Choose your certificate design and upload it." },
+  { num: "02", title: "Import your data", desc: "Add recipient details via CSV or Excel." },
+  { num: "03", title: "Map & customize", desc: "Place elements and bind data fields." },
+  { num: "04", title: "Generate & download", desc: "Create your certificates and download them." },
+];
+---
+
+<section class="home-steps" id="how-it-works">
+  <div class="home-container">
+    <div class="steps-head reveal">
+      <span class="home-pill">How it works</span>
+      <h2 class="steps-title">Four simple steps<br />to get started</h2>
+    </div>
+
+    <ol class="steps">
+      {
+        steps.map((s, i) => (
+          <li class:list={["step", "reveal", i === 1 && "reveal-d1", i === 2 && "reveal-d2", i === 3 && "reveal-d3"]}>
+            <span class="step-num">{s.num}</span>
+            <div>
+              <h3 class="step-title">{s.title}</h3>
+              <p class="step-desc">{s.desc}</p>
+            </div>
+          </li>
+        ))
+      }
+    </ol>
+  </div>
+</section>

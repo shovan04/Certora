@@ -1,0 +1,41 @@
+---
+interface Props {
+  active?: "home" | "editor" | "jobs";
+}
+
+const { active = "home" } = Astro.props;
+
+const links = [
+  { href: "/", label: "Home", key: "home" },
+  { href: "/editor", label: "Editor", key: "editor" },
+  { href: "/jobs", label: "Jobs", key: "jobs" },
+] as const;
+---
+
+<header class="home-header">
+  <div class="home-header-bar">
+    <a href="/" class="home-wordmark">Certora</a>
+    <nav class="flex items-center gap-5 sm:gap-8" aria-label="Primary">
+      {
+        links.map((link) => (
+          <a
+            href={link.href}
+            class:list={["home-nav-link", active === link.key && "is-active"]}
+            aria-current={active === link.key ? "page" : undefined}
+          >
+            {link.label}
+          </a>
+        ))
+      }
+    </nav>
+  </div>
+</header>
+<script>
+  // Two-state navbar: flush bar at page top, floating pill past 24px.
+  const header = document.querySelector(".home-header");
+  if (header) {
+    const update = () => header.classList.toggle("is-scrolled", window.scrollY > 24);
+    update();
+    window.addEventListener("scroll", update, { passive: true });
+  }
+</script>

@@ -1,0 +1,121 @@
+---
+// Hero is styled as certificate paper: grain, double gold frame,
+// notched corners and faint guilloche — all CSS/inline SVG.
+---
+
+<section class="home-hero">
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="cert-corner" viewBox="0 0 48 48">
+      <path d="M2 46 V16 L16 2 H46" fill="none" stroke="currentColor" stroke-width="1.5" />
+      <path d="M8 46 V19 L19 8 H46" fill="none" stroke="currentColor" stroke-width="0.8" opacity="0.7" />
+      <path d="M16 2 l5 5 -5 5 -5 -5 z" fill="currentColor" opacity="0.9" />
+      <circle cx="2" cy="46" r="1.5" fill="currentColor" />
+      <circle cx="46" cy="2" r="1.5" fill="currentColor" />
+    </symbol>
+    <symbol id="guilloche" viewBox="0 0 200 200">
+      <g fill="none" stroke="currentColor" stroke-width="0.6">
+        <circle cx="100" cy="100" r="20" />
+        <circle cx="100" cy="100" r="32" />
+        <circle cx="100" cy="100" r="44" />
+        <circle cx="100" cy="100" r="56" />
+        <circle cx="100" cy="100" r="68" />
+        <circle cx="100" cy="100" r="80" />
+        <ellipse cx="100" cy="100" rx="80" ry="40" />
+        <ellipse cx="100" cy="100" rx="80" ry="40" transform="rotate(45 100 100)" />
+        <ellipse cx="100" cy="100" rx="80" ry="40" transform="rotate(90 100 100)" />
+        <ellipse cx="100" cy="100" rx="80" ry="40" transform="rotate(135 100 100)" />
+        <path d="M100 20 V180 M20 100 H180 M43 43 L157 157 M157 43 L43 157" />
+      </g>
+    </symbol>
+  </svg>
+
+  <div class="hero-grain" aria-hidden="true"></div>
+
+  <div class="hero-frame" aria-hidden="true">
+    <svg class="frame-corner fc-tl" viewBox="0 0 48 48"><use href="#cert-corner" /></svg>
+    <svg class="frame-corner fc-tr" viewBox="0 0 48 48"><use href="#cert-corner" /></svg>
+    <svg class="frame-corner fc-br" viewBox="0 0 48 48"><use href="#cert-corner" /></svg>
+    <svg class="frame-corner fc-bl" viewBox="0 0 48 48"><use href="#cert-corner" /></svg>
+    <svg class="guilloche g-tl" viewBox="0 0 200 200"><use href="#guilloche" /></svg>
+    <svg class="guilloche g-tr" viewBox="0 0 200 200"><use href="#guilloche" /></svg>
+    <svg class="guilloche g-br" viewBox="0 0 200 200"><use href="#guilloche" /></svg>
+    <svg class="guilloche g-bl" viewBox="0 0 200 200"><use href="#guilloche" /></svg>
+  </div>
+
+  <div class="home-container hero-grid">
+    <div class="reveal">
+      <h1 class="hero-title">
+        Bulk certificates from your own PDF and spreadsheet.
+      </h1>
+
+      <p class="hero-lede">
+        Upload your template, add an Excel or CSV list, place the fields, and
+        download every certificate in one ZIP.
+      </p>
+
+      <div class="hero-actions">
+        <a href="/editor" class="home-btn home-btn-navy">
+          Get Started
+          <svg class="btn-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M5 12h14" /><path d="M13 6l6 6-6 6" />
+          </svg>
+        </a>
+        <a href="/jobs" class="home-btn home-btn-outline">View Jobs</a>
+      </div>
+    </div>
+
+    <div class="hero-visual reveal reveal-d1" aria-hidden="true">
+      <div class="certificate-float">
+        <div class="certificate">
+          <div class="certificate-frame">
+            <svg class="cert-corner cc-tl" viewBox="0 0 48 48"><use href="#cert-corner" /></svg>
+            <svg class="cert-corner cc-tr" viewBox="0 0 48 48"><use href="#cert-corner" /></svg>
+            <svg class="cert-corner cc-br" viewBox="0 0 48 48"><use href="#cert-corner" /></svg>
+            <svg class="cert-corner cc-bl" viewBox="0 0 48 48"><use href="#cert-corner" /></svg>
+            <div class="certificate-inner">
+              <svg class="cert-emblem" width="64" height="44" viewBox="0 0 64 44" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M32 6l16 6-16 6-16-6z" />
+                <path d="M24 15v6c0 3 16 3 16 0v-6" />
+                <path d="M48 12v8" />
+                <circle cx="48" cy="21.5" r="1.4" />
+                <path d="M18 38c-6-6-8-14-4-22" />
+                <path d="M14 30q-6-2-7-8 6 1 7 8" />
+                <path d="M13 23q-5-3-5-9 5 2 5 9" />
+                <path d="M15 16q-3-4-2-9 4 3 2 9" />
+                <path d="M46 38c6-6 8-14 4-22" />
+                <path d="M50 30q6-2 7-8-6 1-7 8" />
+                <path d="M51 23q5-3 5-9-5 2-5 9" />
+                <path d="M49 16q3-4 2-9-4 3-2 9" />
+              </svg>
+              <p class="cert-title">Certificate of Completion</p>
+              <p class="cert-sub">This is to certify that</p>
+              <p class="cert-name">John Doe</p>
+              <p class="cert-line">
+                has successfully completed the requirements for the program.
+              </p>
+              <div class="cert-sign">
+                <span class="cert-sign-name">E. Whitmore</span>
+                <span class="cert-sign-rule"></span>
+                <span class="cert-sign-label">Director</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <span class="home-chip chip-doc">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" />
+          <path d="M14 3v5h5" />
+        </svg>
+        PDF · CSV · Excel
+      </span>
+      <span class="home-chip chip-gen">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M13 2L4 14h6l-1 8 9-12h-6z" />
+        </svg>
+        Bulk generation
+      </span>
+    </div>
+  </div>
+</section>

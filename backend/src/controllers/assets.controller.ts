@@ -14,6 +14,9 @@ const uploadAssetSchema = z.object({
 export class AssetsController {
   async upload(c: Context<AppEnv>) {
     const user = c.get("user");
+    if (!user) {
+      throw new Error("User not authenticated");
+    }
     const formData = await c.req.formData();
     const file = formData.get("file");
     const kind = formData.get("kind");
@@ -50,6 +53,9 @@ export class AssetsController {
 
   async list(c: Context<AppEnv>) {
     const user = c.get("user");
+    if (!user) {
+      throw new Error("User not authenticated");
+    }
     const prisma = createPrismaClient(c.env);
     const assets = await prisma.asset.findMany({
       where: { userId: user.id },

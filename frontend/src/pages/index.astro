@@ -1,103 +1,77 @@
 ---
-import BaseLayout from "../layouts/BaseLayout.astro";
+import "../styles/global.css";
+import "../styles/home.css";
+import Header from "../components/home/Header.astro";
+import Hero from "../components/home/Hero.astro";
+import Features from "../components/home/Features.astro";
+import Steps from "../components/home/Steps.astro";
+import Footer from "../components/home/Footer.astro";
 ---
 
-<BaseLayout title="Home">
-  <section class="py-20 text-center">
-    <h1 class="text-5xl font-semibold tracking-tight text-foreground sm:text-6xl">
-      Certificates,<br />
-      <span class="text-primary">simplified.</span>
-    </h1>
-    <p class="mx-auto mt-5 max-w-2xl text-lg text-muted-foreground">
-      Upload a PDF template, import your data, and generate hundreds of personalised certificates in minutes.
-    </p>
-    <div class="mt-10 flex items-center justify-center gap-3">
-      <a href="/editor" class="btn-primary">
-        Get Started
-      </a>
-      <a href="/jobs" class="btn-secondary">
-        View Jobs
-      </a>
-    </div>
-  </section>
-
-  <section class="mt-24 grid gap-6 sm:grid-cols-3">
-    <div class="card p-6 text-center">
-      <div class="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-lg bg-muted">
-        <svg class="h-6 w-6 text-foreground" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-        </svg>
-      </div>
-      <h3 class="text-lg font-semibold">Upload Template</h3>
-      <p class="mt-2 text-sm text-muted-foreground">
-        Import your PDF certificate template. We'll extract the page dimensions and let you place fields precisely.
-      </p>
-    </div>
-
-    <div class="card p-6 text-center">
-      <div class="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-lg bg-muted">
-        <svg class="h-6 w-6 text-foreground" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M3 14h18m-9-4v8m-7 0h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
-        </svg>
-      </div>
-      <h3 class="text-lg font-semibold">Import Data</h3>
-      <p class="mt-2 text-sm text-muted-foreground">
-        Upload a CSV or Excel file with recipient names, IDs, or any custom fields. Map columns to your template elements.
-      </p>
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>Certora — Bulk certificates from your own PDF and spreadsheet</title>
+    <meta
+      name="description"
+      content="Upload your template, add an Excel or CSV list, place the fields, and download every certificate in one ZIP."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Inter:wght@400;500;600&family=Pinyon+Script&display=swap"
+      rel="stylesheet"
+    />
+    <script is:inline>
+      document.documentElement.classList.add("js");
+    </script>
+    <noscript>
+      <style>
+        .reveal { opacity: 1 !important; transform: none !important; }
+      </style>
+    </noscript>
+  </head>
+  <body class="home">
+    <div class="home-waves" aria-hidden="true">
+      <span class="wave wave-a"></span>
+      <span class="wave wave-b"></span>
+      <span class="wave wave-c"></span>
     </div>
 
-    <div class="card p-6 text-center">
-      <div class="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-lg bg-muted">
-        <svg class="h-6 w-6 text-foreground" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
-        </svg>
-      </div>
-      <h3 class="text-lg font-semibold">Generate & Download</h3>
-      <p class="mt-2 text-sm text-muted-foreground">
-        Generate all certificates in the background. Track progress, retry failures, and download a single ZIP file.
-      </p>
-    </div>
-  </section>
+    <Header active="home" />
+    <main>
+      <Hero />
+      <Features />
+      <Steps />
+    </main>
+    <Footer />
 
-  <section class="mt-24 card p-8">
-    <h2 class="text-2xl font-semibold tracking-tight">How it works</h2>
-    <ol class="mt-8 space-y-6">
-      <li class="flex gap-4">
-        <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-semibold text-on-primary">1</span>
-        <div>
-          <h3 class="text-base font-semibold">Upload your PDF template</h3>
-          <p class="mt-1 text-sm text-muted-foreground">
-            Choose the certificate design you want to use. We'll extract the page size and rotation.
-          </p>
-        </div>
-      </li>
-      <li class="flex gap-4">
-        <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-semibold text-on-primary">2</span>
-        <div>
-          <h3 class="text-base font-semibold">Import your data</h3>
-          <p class="mt-1 text-sm text-muted-foreground">
-            Upload a CSV or Excel file with recipient information. Preview the columns and rows.
-          </p>
-        </div>
-      </li>
-      <li class="flex gap-4">
-        <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-semibold text-on-primary">3</span>
-        <div>
-          <h3 class="text-base font-semibold">Place elements on the canvas</h3>
-          <p class="mt-1 text-sm text-muted-foreground">
-            Drag text fields, certificate IDs, and QR codes onto the template. Bind each element to a data column or pattern.
-          </p>
-        </div>
-      </li>
-      <li class="flex gap-4">
-        <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-semibold text-on-primary">4</span>
-        <div>
-          <h3 class="text-base font-semibold">Generate and download</h3>
-          <p class="mt-1 text-sm text-muted-foreground">
-            Click generate to create all certificates. Track progress, retry any failures, and download a ZIP file with all PDFs.
-          </p>
-        </div>
-      </li>
-    </ol>
-  </section>
-</BaseLayout>
+    <script>
+      const revealEls = document.querySelectorAll(".reveal");
+      const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const showAll = () => revealEls.forEach((el) => el.classList.add("is-visible"));
+
+      if (reduceMotion || !("IntersectionObserver" in window)) {
+        showAll();
+      } else {
+        const observer = new IntersectionObserver(
+          (entries) => {
+            for (const entry of entries) {
+              if (entry.isIntersecting) {
+                entry.target.classList.add("is-visible");
+                observer.unobserve(entry.target);
+              }
+            }
+          },
+          { threshold: 0.15, rootMargin: "0px 0px -40px 0px" },
+        );
+        revealEls.forEach((el) => observer.observe(el));
+        // Failsafe: never leave content hidden if the observer misses an element.
+        window.setTimeout(showAll, 1500);
+      }
+    </script>
+  </body>
+</html>
