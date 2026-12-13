@@ -3,11 +3,16 @@
 # Change the domain / project name in the env block below; nothing else needs editing.
 #
 # Secrets to add (repo → Settings → Secrets and variables → Actions):
-#   CLOUDFLARE_API_TOKEN   — Account · Cloudflare Pages: Edit,
-#                            Account · Account Settings: Read,
-#                            Zone · DNS: Edit + Zone · Read (so the subdomain
-#                            and its certificate are created automatically)
+#   CLOUDFLARE_API_TOKEN   — minimum for this workflow:
+#                              Account · Cloudflare Pages: Edit
+#                              Account · Account Settings: Read (recommended)
+#                              Zone · DNS: Edit + Zone · Read (lets CI create
+#                              the certora CNAME automatically; without it the
+#                              deploy still succeeds and prints a warning)
 #   CLOUDFLARE_ACCOUNT_ID
+#
+# Full project permissions (backend Worker, D1, R2, API route): see
+# docs/cloudflare-permissions.md
 #
 # The deploy job also ensures the Pages project exists and that
 # APPLICATION_DOMAIN is attached, so a push to main provisions the subdomain.
@@ -104,9 +109,7 @@ jobs:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    environment:
-      name: production
-      url: https://${{ env.APPLICATION_DOMAIN }}
+    environment: production
     steps:
       - name: Download build artifact
         uses: actions/download-artifact@v4
