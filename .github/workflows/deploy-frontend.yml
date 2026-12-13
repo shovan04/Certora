@@ -1,0 +1,149 @@
+# Deploy the Certora frontend (static Astro build) to Cloudflare Pages.
+#
+# Required repository (or "production" environment) secrets:
+#   CLOUDFLARE_API_TOKEN   — API token with "Cloudflare Pages: Edit" + "Account: Read"
+#   CLOUDFLARE_ACCOUNT_ID  — the account ID shown in the Cloudflare dashboard
+#
+# Optional repository variable:
+#   CF_PAGES_PROJECT       — Cloudflare Pages project name (defaults to "certora")
+#
+# One-time setup (local, after `wrangler login`):
+#   pnpm dlx wrangler pages project create certora --production-branch=main
+#
+# Stages run in order: test → build → deploy. Pull requests run test + build
+# only; deploys happen from main (or a manual workflow_dispatch on main).
+
+name: Deploy frontend
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: frontend-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  NODE_VERSION: "24"
+
+jobs:
+  # 1 ── Tests: typecheck every package, then run Vitest suites.
+  test:
+    name: 1 · Test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Unit tests
+        run: pnpm test
+
+  # 2 ── Build: produce the static site and hand it to the deploy job.
+  build:
+    name: 2 · Build
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build frontend
+        run: pnpm build
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-dist
+          path: frontend/dist
+          retention-days: 3
+          if-no-files-found: error
+
+  # 3 ── Deploy: publish frontend/dist to Cloudflare Pages.
+  deploy:
+    name: 3 · Deploy to Cloudflare Pages
+    needs: build
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: production
+    steps:
+      - name: Download build artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: frontend-dist
+          path: frontend/dist
+
+      - name: Verify Cloudflare credentials
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          missing=""
+          [ -z "$CF_TOKEN" ] && missing="$missing CLOUDFLARE_API_TOKEN"
+          [ -z "$CF_ACCOUNT_ID" ] && missing="$missing CLOUDFLARE_ACCOUNT_ID"
+          if [ -n "$missing" ]; then
+            echo "::error::Missing secret(s):$missing. Add them under Settings → Secrets and variables → Actions (repository), or to the 'production' environment."
+            exit 1
+          fi
+
+      - name: Deploy to Cloudflare Pages
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: >-
+            pages deploy frontend/dist
+            --project-name=${{ vars.CF_PAGES_PROJECT || 'certora' }}
+            --branch=${{ github.ref_name }}
+
+      - name: Smoke test production URL
+        env:
+          SITE_URL: https://${{ vars.CF_PAGES_PROJECT || 'certora' }}.pages.dev
+        run: |
+          for attempt in 1 2 3 4 5; do
+            code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 10 "$SITE_URL" || true)
+            if [ "$code" = "200" ]; then
+              echo "Production responded 200 at $SITE_URL"
+              exit 0
+            fi
+            echo "Attempt $attempt: got '$code', retrying in 5s…"
+            sleep 5
+          done
+          echo "::warning::$SITE_URL did not return 200 yet. If this is a custom-domain-only project, check the deployment in the Cloudflare dashboard."
+          exit 0
