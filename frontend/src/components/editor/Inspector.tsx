@@ -184,7 +184,7 @@ function ElementInspector({ element }: { element: EditorElement }) {
         break;
       case "link":
         setSource(
-          { kind: "static", value: "https://certora.app/verify/" },
+          { kind: "static", value: "https://certora.shovan04.in/verify/" },
           "link",
         );
         break;

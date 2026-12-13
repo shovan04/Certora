@@ -1,17 +1,16 @@
-# Deploy the Certora frontend (static Astro build) to Cloudflare Pages.
+# Certora frontend — test → build → deploy to Cloudflare Pages.
 #
-# Required repository (or "production" environment) secrets:
-#   CLOUDFLARE_API_TOKEN   — API token with "Cloudflare Pages: Edit" + "Account: Read"
-#   CLOUDFLARE_ACCOUNT_ID  — the account ID shown in the Cloudflare dashboard
+# Change the domain / project name in the env block below; nothing else needs editing.
 #
-# Optional repository variable:
-#   CF_PAGES_PROJECT       — Cloudflare Pages project name (defaults to "certora")
+# Secrets to add (repo → Settings → Secrets and variables → Actions):
+#   CLOUDFLARE_API_TOKEN   — Account · Cloudflare Pages: Edit,
+#                            Account · Account Settings: Read,
+#                            Zone · DNS: Edit + Zone · Read (so the subdomain
+#                            and its certificate are created automatically)
+#   CLOUDFLARE_ACCOUNT_ID
 #
-# One-time setup (local, after `wrangler login`):
-#   pnpm dlx wrangler pages project create certora --production-branch=main
-#
-# Stages run in order: test → build → deploy. Pull requests run test + build
-# only; deploys happen from main (or a manual workflow_dispatch on main).
+# The deploy job also ensures the Pages project exists and that
+# APPLICATION_DOMAIN is attached, so a push to main provisions the subdomain.
 
 name: Deploy frontend
 
@@ -31,9 +30,14 @@ permissions:
 
 env:
   NODE_VERSION: "24"
+  FRONTEND_DIR: frontend
+  ARTIFACT_NAME: certora-frontend-build
+  PAGES_PROJECT: certora
+  APPLICATION_DOMAIN: certora.shovan04.in
+  PRODUCTION_BRANCH: main
 
 jobs:
-  # 1 ── Tests: typecheck every package, then run Vitest suites.
+  # 1 ── Tests
   test:
     name: 1 · Test
     runs-on: ubuntu-latest
@@ -60,7 +64,7 @@ jobs:
       - name: Unit tests
         run: pnpm test
 
-  # 2 ── Build: produce the static site and hand it to the deploy job.
+  # 2 ── Build
   build:
     name: 2 · Build
     needs: test
@@ -88,12 +92,12 @@ jobs:
       - name: Upload build artifact
         uses: actions/upload-artifact@v4
         with:
-          name: frontend-dist
-          path: frontend/dist
+          name: ${{ env.ARTIFACT_NAME }}
+          path: ${{ env.FRONTEND_DIR }}/dist
           retention-days: 3
           if-no-files-found: error
 
-  # 3 ── Deploy: publish frontend/dist to Cloudflare Pages.
+  # 3 ── Deploy (project + subdomain + upload)
   deploy:
     name: 3 · Deploy to Cloudflare Pages
     needs: build
@@ -102,12 +106,13 @@ jobs:
     timeout-minutes: 15
     environment:
       name: production
+      url: https://${{ env.APPLICATION_DOMAIN }}
     steps:
       - name: Download build artifact
         uses: actions/download-artifact@v4
         with:
-          name: frontend-dist
-          path: frontend/dist
+          name: ${{ env.ARTIFACT_NAME }}
+          path: ${{ env.FRONTEND_DIR }}/dist
 
       - name: Verify Cloudflare credentials
         env:
@@ -118,32 +123,119 @@ jobs:
           [ -z "$CF_TOKEN" ] && missing="$missing CLOUDFLARE_API_TOKEN"
           [ -z "$CF_ACCOUNT_ID" ] && missing="$missing CLOUDFLARE_ACCOUNT_ID"
           if [ -n "$missing" ]; then
-            echo "::error::Missing secret(s):$missing. Add them under Settings → Secrets and variables → Actions (repository), or to the 'production' environment."
+            echo "::error::Missing secret(s):$missing. Add them under Settings → Secrets and variables → Actions."
             exit 1
           fi
 
-      - name: Deploy to Cloudflare Pages
+      - name: Ensure Pages project exists
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          PROJECT: ${{ env.PAGES_PROJECT }}
+          BRANCH: ${{ env.PRODUCTION_BRANCH }}
+        run: |
+          set -euo pipefail
+          api="https://api.cloudflare.com/client/v4/accounts/$CF_ACCOUNT_ID/pages/projects"
+          status=$(curl -sS -o /tmp/projects.json -w "%{http_code}" -H "Authorization: Bearer $CF_TOKEN" "$api")
+          if [ "$status" != "200" ]; then
+            echo "::error::Cloudflare rejected the token (HTTP $status). Check CLOUDFLARE_API_TOKEN permissions."
+            head -c 500 /tmp/projects.json || true
+            exit 1
+          fi
+
+          if node -e '
+            const fs = require("fs");
+            const body = JSON.parse(fs.readFileSync("/tmp/projects.json", "utf8"));
+            process.exit((body.result || []).some((p) => p.name === process.argv[1]) ? 0 : 1);
+          ' "$PROJECT"; then
+            echo "Pages project '$PROJECT' already exists."
+          else
+            echo "Creating Pages project '$PROJECT'..."
+            cat > /tmp/project.json <<JSON
+          {"name":"$PROJECT","production_branch":"$BRANCH"}
+          JSON
+            status=$(curl -sS -o /tmp/create.json -w "%{http_code}" \
+              -X POST -H "Authorization: Bearer $CF_TOKEN" -H "Content-Type: application/json" \
+              --data @/tmp/project.json "$api")
+            if [ "$status" != "200" ] && [ "$status" != "201" ]; then
+              echo "::error::Could not create Pages project (HTTP $status)."
+              head -c 500 /tmp/create.json || true
+              exit 1
+            fi
+            echo "Created '$PROJECT'."
+          fi
+
+      - name: Deploy build to Cloudflare Pages
         uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           command: >-
-            pages deploy frontend/dist
-            --project-name=${{ vars.CF_PAGES_PROJECT || 'certora' }}
+            pages deploy ${{ env.FRONTEND_DIR }}/dist
+            --project-name=${{ env.PAGES_PROJECT }}
             --branch=${{ github.ref_name }}
+
+      - name: Attach custom domain
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          PROJECT: ${{ env.PAGES_PROJECT }}
+          DOMAIN: ${{ env.APPLICATION_DOMAIN }}
+        run: |
+          set -euo pipefail
+          base="https://api.cloudflare.com/client/v4/accounts/$CF_ACCOUNT_ID/pages/projects/$PROJECT/domains"
+
+          status=$(curl -sS -o /tmp/domain.json -w "%{http_code}" \
+            -H "Authorization: Bearer $CF_TOKEN" "$base/$DOMAIN")
+          if [ "$status" = "200" ]; then
+            echo "Domain '$DOMAIN' is already attached."
+            exit 0
+          fi
+
+          echo "Attaching '$DOMAIN' to '$PROJECT'..."
+          cat > /tmp/attach.json <<JSON
+          {"name":"$DOMAIN"}
+          JSON
+          status=$(curl -sS -o /tmp/attach-result.json -w "%{http_code}" \
+            -X POST -H "Authorization: Bearer $CF_TOKEN" -H "Content-Type: application/json" \
+            --data @/tmp/attach.json "$base")
+
+          if [ "$status" = "200" ] || [ "$status" = "201" ]; then
+            echo "Attached '$DOMAIN'."
+            exit 0
+          fi
+
+          # The deploy itself succeeded; a missing DNS scope must not fail it.
+          echo "::warning::Could not attach '$DOMAIN' (HTTP $status). The token needs Zone · DNS: Edit + Zone · Read, or add the domain manually: Workers & Pages → $PROJECT → Custom domains."
+          head -c 600 /tmp/attach-result.json || true
+          exit 0
 
       - name: Smoke test production URL
         env:
-          SITE_URL: https://${{ vars.CF_PAGES_PROJECT || 'certora' }}.pages.dev
+          CUSTOM_URL: https://${{ env.APPLICATION_DOMAIN }}
+          PAGES_URL: https://${{ env.PAGES_PROJECT }}.pages.dev
         run: |
-          for attempt in 1 2 3 4 5; do
-            code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 10 "$SITE_URL" || true)
-            if [ "$code" = "200" ]; then
-              echo "Production responded 200 at $SITE_URL"
-              exit 0
-            fi
-            echo "Attempt $attempt: got '$code', retrying in 5s…"
-            sleep 5
-          done
-          echo "::warning::$SITE_URL did not return 200 yet. If this is a custom-domain-only project, check the deployment in the Cloudflare dashboard."
+          check() {
+            url="$1"
+            attempt=1
+            while [ "$attempt" -le 5 ]; do
+              code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 10 "$url" || true)
+              if [ "$code" = "200" ]; then
+                echo "200 from $url"
+                return 0
+              fi
+              echo "Attempt $attempt on $url returned '$code'; retrying in 5s..."
+              sleep 5
+              attempt=$((attempt + 1))
+            done
+            return 1
+          }
+
+          if check "$CUSTOM_URL"; then
+            exit 0
+          fi
+          echo "::warning::Custom domain $CUSTOM_URL is not serving yet. DNS/certificate provisioning can take a few minutes."
+          if check "$PAGES_URL"; then
+            echo "The pages.dev fallback is healthy, so the deploy itself succeeded."
+          fi
           exit 0
