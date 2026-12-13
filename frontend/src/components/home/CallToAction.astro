@@ -1,23 +1,31 @@
 ---
-// The CTA panel is rendered inside the footer (see Footer.astro).
+// Closing panel. Mirrors the hero's archival-paper treatment on navy: a double
+// gold frame, the hero's corner flourish (#frame-corner) and faint guilloche
+// (#guilloche), both defined by Hero.astro on the same page.
 ---
 
 <div class="cta-panel reveal">
-  <svg class="cta-orbits" viewBox="0 0 440 340" fill="none" stroke="currentColor" aria-hidden="true">
-    <ellipse cx="330" cy="250" rx="150" ry="96" stroke-width="1" />
-    <ellipse cx="330" cy="250" rx="104" ry="64" stroke-width="1" opacity="0.7" />
-    <circle cx="212" cy="152" r="9" fill="currentColor" stroke="none" opacity="0.25" />
-    <circle cx="212" cy="152" r="3" fill="currentColor" stroke="none" />
-  </svg>
+  <div class="cta-frame" aria-hidden="true">
+    <svg class="cta-guilloche cta-g-tr" viewBox="0 0 200 200"><use href="#guilloche" /></svg>
+    <svg class="cta-guilloche cta-g-br" viewBox="0 0 200 200"><use href="#guilloche" /></svg>
+    <svg class="cta-corner cta-c-tl" viewBox="0 0 180 180"><use href="#frame-corner" /></svg>
+    <svg class="cta-corner cta-c-tr" viewBox="0 0 180 180"><use href="#frame-corner" /></svg>
+    <svg class="cta-corner cta-c-br" viewBox="0 0 180 180"><use href="#frame-corner" /></svg>
+    <svg class="cta-corner cta-c-bl" viewBox="0 0 180 180"><use href="#frame-corner" /></svg>
+  </div>
 
-  <h2 class="cta-title">Ready to get started?</h2>
-  <p class="cta-lede">Start creating professional certificates today.</p>
-  <div class="cta-actions">
-    <a href="/editor" class="home-btn home-btn-light">
-      Open Editor
-      <svg class="btn-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M5 12h14" /><path d="M13 6l6 6-6 6" />
-      </svg>
-    </a>
+  <div class="cta-inner">
+    <h2 class="cta-title">Ready for your next batch?</h2>
+    <p class="cta-lede">
+      Upload one template and one list, and download every certificate.
+    </p>
+    <div class="cta-actions">
+      <a href="/editor" class="home-btn home-btn-ivory">
+        Open Editor
+        <svg class="btn-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M5 12h14" /><path d="M13 6l6 6-6 6" />
+        </svg>
+      </a>
+    </div>
   </div>
 </div>

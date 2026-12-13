@@ -1,0 +1,14 @@
+---
+// Small ornamental gold corners reused by every Product Overview card.
+const corners = ["po-c-tl", "po-c-tr", "po-c-br", "po-c-bl"];
+---
+
+<div class="po-corners" aria-hidden="true">
+  {
+    corners.map((corner) => (
+      <svg class:list={["po-corner", corner]} viewBox="0 0 32 32">
+        <use href="#po-corner" />
+      </svg>
+    ))
+  }
+</div>

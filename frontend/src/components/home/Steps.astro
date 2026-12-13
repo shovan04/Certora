@@ -1,31 +1,384 @@
 ---
 const steps = [
-  { num: "01", title: "Upload your template", desc: "Choose your certificate design and upload it." },
-  { num: "02", title: "Import your data", desc: "Add recipient details via CSV or Excel." },
-  { num: "03", title: "Map & customize", desc: "Place elements and bind data fields." },
-  { num: "04", title: "Generate & download", desc: "Create your certificates and download them." },
+  {
+    num: "01",
+    title: "Upload your template",
+    desc: "Choose your certificate design and upload it.",
+    side: "right",
+    sealX: 25,
+    sealY: 11.1,
+  },
+  {
+    num: "02",
+    title: "Import your data",
+    desc: "Add recipient details via CSV or Excel.",
+    side: "left",
+    sealX: 75,
+    sealY: 36.1,
+  },
+  {
+    num: "03",
+    title: "Map & customize",
+    desc: "Place elements and bind data fields.",
+    side: "right",
+    sealX: 25,
+    sealY: 61.1,
+  },
+  {
+    num: "04",
+    title: "Generate & download",
+    desc: "Create your certificates and download them.",
+    side: "left",
+    sealX: 75,
+    sealY: 86.1,
+  },
 ];
+
+const riverPath =
+  "M600 0 C600 100 300 75 300 200 C300 425 900 425 900 650 C900 875 300 875 300 1100 C300 1325 900 1325 900 1550 C900 1700 600 1680 600 1800";
+
+// Static fallback for the left-edge wave. The script rebuilds this from the
+// actual seal positions once the cards have been laid out.
+const mobilePath =
+  "M180 0 C110 70 110 155 180 225 C250 300 250 600 180 675 C110 750 110 1050 180 1125 C250 1200 250 1500 180 1575 C130 1650 150 1730 180 1800";
 ---
 
-<section class="home-steps" id="how-it-works">
+<section class="home-steps" id="how-it-works" aria-labelledby="how-it-works-title">
   <div class="home-container">
     <div class="steps-head reveal">
-      <span class="home-pill">How it works</span>
-      <h2 class="steps-title">Four simple steps<br />to get started</h2>
+      <span class="home-pill">
+        <svg width="11" height="11" viewBox="0 0 11 11" fill="none" aria-hidden="true">
+          <path d="M5.5 1l1.3 3.2L10 5.5 6.8 6.8 5.5 10 4.2 6.8 1 5.5l3.2-1.3z" stroke="currentColor" stroke-width="0.9" stroke-linejoin="round" />
+        </svg>
+        How it works
+      </span>
+      <h2 class="steps-title" id="how-it-works-title">Four simple steps<br />to get started</h2>
     </div>
+  </div>
 
-    <ol class="steps">
+  <div class="river" data-river>
+    <svg class="river-svg" viewBox="0 0 1200 1800" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+      <defs>
+        <linearGradient id="river-gold" x1="0" y1="0" x2="0" y2="1800" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stop-color="#8c6d34" />
+          <stop offset="0.5" stop-color="#d4b473" />
+          <stop offset="1" stop-color="#9a7638" />
+        </linearGradient>
+      </defs>
+
+      <g class="river-track river-track--desktop" data-river-track="desktop">
+        <defs>
+          <mask id="river-mask-desktop" maskUnits="userSpaceOnUse" x="-80" y="-80" width="1360" height="1960">
+            <path class="river-mask" data-reveal d={riverPath} fill="none" stroke="#fff" stroke-width="30" stroke-linecap="round" />
+          </mask>
+        </defs>
+        <path class="river-outline" d={riverPath} />
+        <path class="river-glow" data-reveal d={riverPath} />
+        <path class="river-body" data-reveal d={riverPath} stroke="url(#river-gold)" />
+        <g mask="url(#river-mask-desktop)">
+          <path class="river-current" d={riverPath} />
+        </g>
+      </g>
+
+      <g class="river-track river-track--mobile" data-river-track="mobile">
+        <defs>
+          <mask id="river-mask-mobile" maskUnits="userSpaceOnUse" x="-80" y="-80" width="1360" height="1960">
+            <path class="river-mask" data-reveal data-river-mobile d={mobilePath} fill="none" stroke="#fff" stroke-width="30" stroke-linecap="round" />
+          </mask>
+        </defs>
+        <path class="river-outline" data-river-mobile d={mobilePath} />
+        <path class="river-glow" data-reveal data-river-mobile d={mobilePath} />
+        <path class="river-body" data-reveal data-river-mobile d={mobilePath} stroke="url(#river-gold)" />
+        <g mask="url(#river-mask-mobile)">
+          <path class="river-current" data-river-mobile d={mobilePath} />
+        </g>
+      </g>
+    </svg>
+
+    <ol class="river-list">
       {
-        steps.map((s, i) => (
-          <li class:list={["step", "reveal", i === 1 && "reveal-d1", i === 2 && "reveal-d2", i === 3 && "reveal-d3"]}>
-            <span class="step-num">{s.num}</span>
-            <div>
-              <h3 class="step-title">{s.title}</h3>
-              <p class="step-desc">{s.desc}</p>
-            </div>
+        steps.map((step, index) => (
+          <li
+            class:list={["river-step", `river-step--${step.side}`]}
+            style={`--seal-x:${step.sealX}%;--seal-y:${step.sealY}%`}
+          >
+            <span class="river-seal">
+              <span class="river-seal-num">{step.num}</span>
+            </span>
+
+            <article class="river-card">
+              <h3 class="river-card-title">{step.title}</h3>
+              <p class="river-card-desc">{step.desc}</p>
+
+              <div class="river-pic" aria-hidden="true">
+                {index === 0 && (
+                  <svg viewBox="0 0 280 80" preserveAspectRatio="xMidYMid meet" fill="none">
+                    <path d="M92 60c14 0 26-9 34-22" stroke="#a88443" stroke-width="1" stroke-dasharray="3 4" stroke-linecap="round" />
+                    <rect x="48" y="48" width="34" height="16" rx="8" fill="#243b5a" />
+                    <text x="65" y="59.5" text-anchor="middle" fill="#fffefb" font-family="Inter, sans-serif" font-size="6.5" font-weight="600" letter-spacing="0.12em">PDF</text>
+                    <path d="M124 10h30l14 14v42a3 3 0 0 1-3 3h-41a3 3 0 0 1-3-3V13a3 3 0 0 1 3-3z" fill="#fffefb" stroke="#a88443" stroke-opacity="0.55" />
+                    <path d="M154 10v14h14" stroke="#a88443" stroke-opacity="0.55" />
+                    <path d="M133 36h24M133 44h24M133 52h15" stroke="#a88443" stroke-opacity="0.3" stroke-linecap="round" />
+                    <circle cx="186" cy="45" r="15" fill="#d4b473" />
+                    <path d="M186 52V38M180 44l6-6 6 6" stroke="#fffefb" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+                    <path d="M208 31h16M208 38h10" stroke="#a88443" stroke-opacity="0.25" stroke-linecap="round" />
+                  </svg>
+                )}
+
+                {index === 1 && (
+                  <svg viewBox="0 0 280 80" preserveAspectRatio="xMidYMid meet" fill="none">
+                    <rect x="32" y="14" width="116" height="52" rx="5" fill="#fffefb" stroke="#a88443" stroke-opacity="0.4" />
+                    <path d="M32 28h116" stroke="#a88443" stroke-opacity="0.4" />
+                    <path d="M32 14h116v14H32z" fill="#f4e9d4" />
+                    <text x="41" y="23.5" fill="#8c6d34" font-family="Inter, sans-serif" font-size="5.5" font-weight="600" letter-spacing="0.1em">NAME</text>
+                    <text x="91" y="23.5" fill="#8c6d34" font-family="Inter, sans-serif" font-size="5.5" font-weight="600" letter-spacing="0.1em">EMAIL</text>
+                    <text x="133" y="23.5" fill="#8c6d34" font-family="Inter, sans-serif" font-size="5.5" font-weight="600" letter-spacing="0.1em">ID</text>
+                    <path d="M32 42h116M32 56h116M80 28v38M124 28v38" stroke="#a88443" stroke-opacity="0.18" />
+                    <path d="M32 42h116v14H32z" fill="#f4e9d4" fill-opacity="0.7" />
+                    <path d="M38 35h30M38 49h30M38 62h22M86 35h30M86 49h30M86 62h22M130 35h12M130 49h12M130 62h8" stroke="#243b5a" stroke-opacity="0.35" stroke-width="1.6" stroke-linecap="round" />
+                    <path d="M154 40c12 0 16-8 24-8" stroke="#a88443" stroke-width="1" stroke-dasharray="3 4" stroke-linecap="round" />
+                    <path d="M173 30l5 2-3 5" stroke="#a88443" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" />
+                    <rect x="188" y="20" width="60" height="40" rx="6" fill="#fffefb" stroke="#243b5a" stroke-opacity="0.55" stroke-dasharray="3 3" />
+                    <text x="197" y="31" fill="#8c6d34" font-family="Inter, sans-serif" font-size="5.5" font-weight="600" letter-spacing="0.1em">RECIPIENT</text>
+                    <path d="M197 39h28" stroke="#243b5a" stroke-width="2.4" stroke-linecap="round" />
+                    <path d="M197 48h20" stroke="#a88443" stroke-opacity="0.4" stroke-linecap="round" />
+                  </svg>
+                )}
+
+                {index === 2 && (
+                  <svg viewBox="0 0 280 80" preserveAspectRatio="xMidYMid meet" fill="none">
+                    <rect x="54" y="8" width="172" height="64" rx="2" fill="#fffef9" stroke="#a88443" stroke-opacity="0.45" />
+                    <rect x="58.5" y="12.5" width="163" height="55" rx="1" stroke="#a88443" stroke-opacity="0.3" />
+                    <path d="M140 4v72M62 42h156" stroke="#a88443" stroke-opacity="0.18" stroke-dasharray="2 4" />
+                    <text x="140" y="27" text-anchor="middle" fill="#6f6852" font-family="Newsreader, Georgia, serif" font-size="7" letter-spacing="1.4">CERTIFICATE OF COMPLETION</text>
+                    <text x="140" y="48" text-anchor="middle" fill="#243b5a" font-family="Pinyon Script, cursive" font-size="20">Amelia Hart</text>
+                    <path d="M110 55h60" stroke="#a88443" stroke-opacity="0.4" />
+                    <rect x="99" y="32" width="82" height="22" stroke="#243b5a" stroke-dasharray="3 3" />
+                    <rect x="96.5" y="29.5" width="5" height="5" fill="#fffefb" stroke="#243b5a" />
+                    <rect x="136.5" y="29.5" width="5" height="5" fill="#fffefb" stroke="#243b5a" />
+                    <rect x="176.5" y="29.5" width="5" height="5" fill="#fffefb" stroke="#243b5a" />
+                    <rect x="96.5" y="51.5" width="5" height="5" fill="#fffefb" stroke="#243b5a" />
+                    <rect x="136.5" y="51.5" width="5" height="5" fill="#fffefb" stroke="#243b5a" />
+                    <rect x="176.5" y="51.5" width="5" height="5" fill="#fffefb" stroke="#243b5a" />
+                    <path d="M188 52l8 8-3.5 1-3.5 5-2-1.2 3.5-4.8-3.5-.8z" fill="#243b5a" />
+                  </svg>
+                )}
+
+                {index === 3 && (
+                  <svg viewBox="0 0 280 80" preserveAspectRatio="xMidYMid meet" fill="none">
+                    <g transform="rotate(-7 96 40)">
+                      <rect x="64" y="17" width="52" height="47" rx="2" fill="#fffef9" stroke="#a88443" stroke-opacity="0.4" />
+                      <path d="M69 22h42v37H69z" stroke="#a88443" stroke-opacity="0.2" />
+                    </g>
+                    <g transform="rotate(-2 112 40)">
+                      <rect x="84" y="12" width="52" height="56" rx="2" fill="#fffef9" stroke="#a88443" stroke-opacity="0.45" />
+                      <path d="M89 17h42v46H89z" stroke="#a88443" stroke-opacity="0.22" />
+                      <path d="M97 27h26M97 34h26M97 50h16" stroke="#a88443" stroke-opacity="0.28" stroke-linecap="round" />
+                    </g>
+                    <g transform="rotate(3 128 40)">
+                      <rect x="104" y="9" width="52" height="60" rx="2" fill="#fffef9" stroke="#a88443" stroke-opacity="0.5" />
+                      <path d="M109 14h42v50h-42z" stroke="#a88443" stroke-opacity="0.25" />
+                      <circle cx="130" cy="27" r="5" stroke="#a88443" stroke-opacity="0.55" />
+                      <path d="M119 38h22M119 45h22M119 52h14" stroke="#a88443" stroke-opacity="0.28" stroke-linecap="round" />
+                    </g>
+                    <path d="M166 33h12l4 5h30a3 3 0 0 1 3 3v27a3 3 0 0 1-3 3h-46a3 3 0 0 1-3-3V36a3 3 0 0 1 3-3z" fill="#243b5a" stroke="#d4b473" stroke-opacity="0.5" />
+                    <path d="M188 37v27" stroke="#d4b473" stroke-opacity="0.7" stroke-dasharray="2 4" />
+                    <text x="196" y="58" fill="#e9d5a8" font-family="Inter, sans-serif" font-size="7" font-weight="600" letter-spacing="0.12em">ZIP</text>
+                    <path d="M213 49c9 0 12-7 18-7" stroke="#a88443" stroke-width="1" stroke-dasharray="3 4" stroke-linecap="round" />
+                    <circle cx="240" cy="38" r="14" fill="#d4b473" />
+                    <path d="M240 31v14M234 39l6 6 6-6" stroke="#fffefb" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+                  </svg>
+                )}
+              </div>
+            </article>
           </li>
         ))
       }
     </ol>
   </div>
 </section>
+
+<script>
+  const section = document.querySelector("[data-river]");
+
+  if (section) {
+    const reduceQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const mobileQuery = window.matchMedia("(max-width: 899px)");
+    const steps = Array.from(section.querySelectorAll(".river-step"));
+    const seals = steps.map((step) => step.querySelector(".river-seal"));
+    const VIEW_H = 1800;
+
+    let motionOn = false;
+    let activePath: SVGPathElement | null = null;
+    let revealPaths: SVGPathElement[] = [];
+    let sealLengths: number[] = [];
+    let pathLength = 0;
+    let scrollFrame = 0;
+    let setupFrame = 0;
+
+    const clamp = (value: number, min: number, max: number) =>
+      Math.min(max, Math.max(min, value));
+
+    const getTrack = () =>
+      section.querySelector(
+        mobileQuery.matches ? '[data-river-track="mobile"]' : '[data-river-track="desktop"]',
+      );
+
+    const lengthAtY = (targetY: number) => {
+      if (!activePath) return 0;
+      if (targetY <= 0) return 0;
+      if (targetY >= VIEW_H) return pathLength;
+
+      let low = 0;
+      let high = pathLength;
+      for (let i = 0; i < 22; i += 1) {
+        const mid = (low + high) / 2;
+        if (activePath.getPointAtLength(mid).y < targetY) {
+          low = mid;
+        } else {
+          high = mid;
+        }
+      }
+      return (low + high) / 2;
+    };
+
+    const buildMobilePath = () => {
+      const bounds = section.getBoundingClientRect();
+      if (!bounds.height) return;
+
+      const anchors = seals.map((seal) => {
+        if (!seal) return 0;
+        const rect = seal.getBoundingClientRect();
+        const center = rect.top + rect.height / 2;
+        return clamp(((center - bounds.top) / bounds.height) * VIEW_H, 10, VIEW_H - 10);
+      });
+
+      let previous = 0;
+      let direction = -1;
+      let d = "M180 0";
+
+      for (const anchor of anchors) {
+        const y = Math.max(previous + 10, anchor);
+        const delta = y - previous;
+        const controlX = 180 + direction * 70;
+        d += ` C${controlX} ${previous + delta * 0.38} ${controlX} ${previous + delta * 0.72} 180 ${y}`;
+        previous = y;
+        direction *= -1;
+      }
+
+      const tail = VIEW_H - previous;
+      const tailX = 180 + direction * 40;
+      d += ` C${tailX} ${previous + tail * 0.35} ${180 + direction * 15} ${previous + tail * 0.72} 180 ${VIEW_H}`;
+
+      section.querySelectorAll("[data-river-mobile]").forEach((path) => {
+        path.setAttribute("d", d);
+      });
+    };
+
+    const update = () => {
+      if (!motionOn || !activePath) return;
+
+      const bounds = section.getBoundingClientRect();
+      if (!bounds.height) return;
+
+      const readingLine = window.innerHeight * 0.65;
+      const lineInRiver = readingLine - bounds.top;
+      const targetY = clamp((lineInRiver / bounds.height) * VIEW_H, 0, VIEW_H);
+      const revealed = lengthAtY(targetY);
+
+      for (const path of revealPaths) {
+        path.style.strokeDashoffset = String(pathLength - revealed);
+      }
+
+      for (let i = 0; i < steps.length; i += 1) {
+        steps[i].classList.toggle("is-lit", revealed >= sealLengths[i] - 0.5);
+      }
+    };
+
+    const setup = () => {
+      if (!motionOn) return;
+
+      if (mobileQuery.matches) buildMobilePath();
+
+      const track = getTrack();
+      if (!track) return;
+
+      const body = track.querySelector(".river-body");
+      if (!(body instanceof SVGPathElement)) return;
+
+      activePath = body;
+      pathLength = body.getTotalLength();
+      revealPaths = Array.from(track.querySelectorAll<SVGPathElement>("[data-reveal]"));
+
+      for (const path of revealPaths) {
+        path.style.strokeDasharray = `${pathLength} ${pathLength}`;
+        path.style.strokeDashoffset = String(pathLength);
+      }
+
+      const bounds = section.getBoundingClientRect();
+      sealLengths = seals.map((seal) => {
+        if (!seal) return 0;
+        const rect = seal.getBoundingClientRect();
+        const center = rect.top + rect.height / 2;
+        const y = clamp(((center - bounds.top) / bounds.height) * VIEW_H, 0, VIEW_H);
+        return lengthAtY(y);
+      });
+
+      section.classList.add("river-motion");
+      update();
+    };
+
+    const scheduleSetup = () => {
+      if (!motionOn || setupFrame) return;
+      setupFrame = window.requestAnimationFrame(() => {
+        setupFrame = 0;
+        setup();
+      });
+    };
+
+    const onScroll = () => {
+      if (!motionOn || scrollFrame) return;
+      scrollFrame = window.requestAnimationFrame(() => {
+        scrollFrame = 0;
+        update();
+      });
+    };
+
+    const disableMotion = () => {
+      motionOn = false;
+      section.classList.remove("river-motion");
+      steps.forEach((step) => step.classList.remove("is-lit"));
+      section.querySelectorAll<SVGPathElement>("[data-reveal]").forEach((path) => {
+        path.style.strokeDasharray = "";
+        path.style.strokeDashoffset = "";
+      });
+    };
+
+    const enableMotion = () => {
+      if (reduceQuery.matches) return;
+      motionOn = true;
+      setup();
+    };
+
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", scheduleSetup, { passive: true });
+
+    if ("ResizeObserver" in window) {
+      new ResizeObserver(scheduleSetup).observe(section);
+    }
+
+    reduceQuery.addEventListener("change", () => {
+      if (reduceQuery.matches) {
+        disableMotion();
+      } else {
+        enableMotion();
+      }
+    });
+
+    if (document.fonts) {
+      document.fonts.ready.then(scheduleSetup);
+    }
+
+    enableMotion();
+  }
+</script>

@@ -16,6 +16,7 @@
     "astro": "^7.5.1",
     "border-beam": "^1.4.1",
     "konva": "^10.14.0",
+    "lucide-react": "^1.90.0",
     "papaparse": "^5.7.1",
     "pdfjs-dist": "^6.5.438",
     "react": "^19.3.1",
