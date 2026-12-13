@@ -27,7 +27,14 @@ const columns = [
 ---
 
 <footer class="home-footer">
-  <div class="home-container footer-cta">
+  <span class="footer-diamond" aria-hidden="true"></span>
+
+  <div class="footer-ornaments" aria-hidden="true">
+    <svg class="footer-guilloche fg-left" viewBox="0 0 200 200"><use href="#guilloche" /></svg>
+    <svg class="footer-guilloche fg-right" viewBox="0 0 200 200"><use href="#guilloche" /></svg>
+  </div>
+
+  <div class="footer-cta">
     <CallToAction />
   </div>
 
@@ -38,10 +45,6 @@ const columns = [
         <p class="footer-tagline">
           Bulk certificates from one PDF template and one spreadsheet — generated,
           verified, and delivered as a single ZIP.
-        </p>
-        <p class="footer-status">
-          <span class="footer-status-dot" aria-hidden="true"></span>
-          All systems operational
         </p>
       </div>
 
@@ -63,7 +66,7 @@ const columns = [
 
     <div class="footer-bottom">
       <p>© 2026 Certora. All rights reserved.</p>
-      <p class="footer-motto">Certificates, beautifully simplified.</p>
+      <p class="footer-motto">One template. One list. Every certificate.</p>
     </div>
   </div>
 </footer>

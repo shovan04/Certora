@@ -1,0 +1,3 @@
+# The frontend is a static site. Serve the verification page for any
+# /verify/<certificate-id> URL and let the page read the ID from the path.
+/verify/*  /verify/index.html  200
