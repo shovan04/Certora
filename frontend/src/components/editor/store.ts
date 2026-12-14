@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { apiUrl } from "../../lib/api-base";
 import type { ElementType } from "@certora/shared";
 import {
   EMPTY_DATA,
@@ -39,8 +40,11 @@ interface EditorState {
   uploadingData: boolean;
   uploadingImage: boolean;
   saving: boolean;
+  generating: boolean;
   templateError: string | null;
   dataError: string | null;
+  /** Last batch-start failure, shown as a persistent banner (e.g. bad row data). */
+  batchError: string | null;
   toast: Toast | null;
   guides: { x: number | null; y: number | null };
   past: Snapshot[];
@@ -70,6 +74,17 @@ interface EditorState {
   uploadData: (file: File) => Promise<void>;
   uploadImage: (id: string, file: File) => Promise<void>;
   saveDesign: () => Promise<void>;
+  clearBatchError: () => void;
+  /** Rebuilds the editor from an IndexedDB draft after a reload. */
+  hydrateFromDraft: (draft: {
+    template: Template | null;
+    templateName: string | null;
+    designName: string;
+    elements: EditorElement[];
+    data: DataSet;
+  }) => void;
+  /** Creates the job, which starts rendering server-side. Returns false on error. */
+  startBatch: () => Promise<boolean>;
   notify: (message: string, tone?: Toast["tone"]) => void;
   clearToast: () => void;
 }
@@ -144,8 +159,10 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   uploadingData: false,
   uploadingImage: false,
   saving: false,
+  generating: false,
   templateError: null,
   dataError: null,
+  batchError: null,
   toast: null,
   guides: { x: null, y: null },
   past: [],
@@ -337,7 +354,11 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       const formData = new FormData();
       formData.append("file", file);
       formData.append("page", "0");
-      const response = await fetch("/api/templates", { method: "POST", body: formData });
+      const response = await fetch(apiUrl("/api/templates"), {
+        method: "POST",
+        body: formData,
+        credentials: "include",
+      });
       const template = await readEnvelope<Template>(response);
       get().setTemplate(template, file.name);
       if (get().designName === "Untitled design") {
@@ -445,7 +466,11 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       const formData = new FormData();
       formData.append("file", file);
       formData.append("kind", "image");
-      const response = await fetch("/api/assets", { method: "POST", body: formData });
+      const response = await fetch(apiUrl("/api/assets"), {
+        method: "POST",
+        body: formData,
+        credentials: "include",
+      });
       const asset = await readEnvelope<{ id: string }>(response);
       get().updateElement(id, { assetId: asset.id });
       get().notify("Image added", "success");
@@ -457,14 +482,97 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   },
 
   saveDesign: async () => {
-    if (!get().template) {
-      get().notify("Upload a PDF first.", "error");
-      return;
+    await get().startBatch();
+  },
+
+  hydrateFromDraft: (draft) => {
+    set({
+      template: draft.template,
+      templateName: draft.templateName,
+      designName: draft.designName || "Untitled design",
+      elements: Array.isArray(draft.elements) ? draft.elements : [],
+      data: draft.data ?? { ...EMPTY_DATA, rows: [] },
+      selectedId: null,
+      past: [],
+      future: [],
+      templateError: null,
+      dataError: null,
+    });
+  },
+
+  startBatch: async () => {
+    const state = get();
+    if (!state.template) {
+      state.notify("Upload a PDF first.", "error");
+      return false;
     }
-    set({ saving: true });
-    await new Promise((resolve) => setTimeout(resolve, 650));
-    set({ saving: false });
-    get().notify("Design saved", "success");
+    if (state.elements.length === 0) {
+      state.notify("Add at least one element first.", "error");
+      return false;
+    }
+    if (state.data.rows.length === 0) {
+      state.notify("Upload your spreadsheet before generating.", "error");
+      return false;
+    }
+
+    set({ generating: true, saving: true, batchError: null });
+    try {
+      const payload = {
+        templateId: state.template.id,
+        designName: state.designName,
+        elements: state.elements,
+        rows: state.data.rows,
+      };
+      const response = await fetch(apiUrl("/api/jobs"), {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const body = (await response.json().catch(() => null)) as
+        | {
+            success: boolean;
+            data?: { id: string; total: number };
+            error?: {
+              message?: string;
+              details?: {
+                issues?: Array<{
+                  row?: number;
+                  column?: string;
+                  characters?: string[];
+                  message?: string;
+                }>;
+              };
+            };
+          }
+        | null;
+      if (!response.ok || !body?.success) {
+        let message = body?.error?.message ?? "Could not start the batch";
+        const issue = body?.error?.details?.issues?.[0];
+        if (issue && typeof issue.row === "number" && issue.column) {
+          const characters = Array.isArray(issue.characters)
+            ? issue.characters.map((char) => '"' + char + '"').join(", ")
+            : "";
+          message =
+            "Row " +
+            issue.row +
+            ', column "' +
+            issue.column +
+            '"' +
+            (characters ? " contains unsupported characters: " + characters : "") +
+            ". Only Latin, Bengali and Devanagari text is supported.";
+        }
+        set({ batchError: message });
+        throw new Error(message);
+      }
+      state.notify("Batch started: " + (body.data?.total ?? state.data.rows.length) + " certificates", "success");
+      return true;
+    } catch (error) {
+      state.notify(error instanceof Error ? error.message : "Could not start the batch", "error");
+      return false;
+    } finally {
+      set({ generating: false, saving: false });
+    }
   },
 
   notify: (message, tone = "info") => {
@@ -477,4 +585,6 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     if (toastTimer) clearTimeout(toastTimer);
     set({ toast: null });
   },
+
+  clearBatchError: () => set({ batchError: null }),
 }));

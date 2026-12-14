@@ -14,9 +14,13 @@ const optionalUrl = z.preprocess(
 /** Shape of the string-only part of the Worker environment. */
 const RawEnvSchema = z.object({
   ENVIRONMENT: z.enum(["development", "production"]).optional(),
+  FRONTEND_URL: optionalUrl,
+  RATE_LIMIT_DISABLED: optionalSecret,
   UPSTASH_REDIS_REST_URL: optionalUrl,
   UPSTASH_REDIS_REST_TOKEN: optionalSecret,
 });
+
+const DEFAULT_FRONTEND_URL = "https://certora.shovan04.in";
 
 /**
  * Validate and normalise the environment once per request (configs middleware).
@@ -41,6 +45,7 @@ export function parseEnv(env: Env): AppConfig {
   return {
     environment,
     isProduction: environment === "production",
+    frontendUrl: (values.FRONTEND_URL ?? DEFAULT_FRONTEND_URL).replace(/\/+$/, ""),
     redis,
   };
 }

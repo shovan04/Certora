@@ -1,4 +1,5 @@
 import { APP_VERSION } from "../constants";
+import { createRedisClient } from "../lib/redis";
 import type { AppConfig, Env } from "../interfaces/env.interface";
 
 export type DependencyState = "up" | "down" | "skipped";
@@ -40,8 +41,7 @@ export class HealthService {
   private async checkRedis(config: AppConfig): Promise<DependencyState> {
     if (!config.redis) return "skipped";
     try {
-      const { Redis } = await import("@upstash/redis");
-      const redis = new Redis({ url: config.redis.url, token: config.redis.token });
+      const redis = createRedisClient(config.redis);
       const pong = await redis.ping();
       return pong === "PONG" ? "up" : "down";
     } catch {

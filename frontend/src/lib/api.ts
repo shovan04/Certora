@@ -12,6 +12,8 @@ interface FailureEnvelope {
 
 type Envelope<T> = SuccessEnvelope<T> | FailureEnvelope;
 
+import { apiUrl } from "./api-base";
+
 export class ApiError extends Error {
   public readonly code: string;
   public readonly status: number;
@@ -30,11 +32,18 @@ export class ApiError extends Error {
  */
 export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
   const headers = new Headers(init?.headers);
-  if (!headers.has("content-type")) {
+  const hasBody = init?.body !== undefined && init.body !== null;
+  const isFormData = typeof FormData !== "undefined" && init?.body instanceof FormData;
+  if (hasBody && !isFormData && !headers.has("content-type")) {
     headers.set("content-type", "application/json");
   }
 
-  const response = await fetch(path, { ...init, headers });
+  const response = await fetch(apiUrl(path), {
+    ...init,
+    headers,
+    // The visitor cookie lives on the API host; always include it.
+    credentials: "include",
+  });
   const body = (await response.json().catch(() => null)) as Envelope<T> | null;
 
   if (!body) {

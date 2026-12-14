@@ -29,8 +29,8 @@ export function TopBar() {
   const redo = useEditorStore((state) => state.redo);
   const canUndo = useEditorStore((state) => state.past.length > 0);
   const canRedo = useEditorStore((state) => state.future.length > 0);
-  const saving = useEditorStore((state) => state.saving);
-  const saveDesign = useEditorStore((state) => state.saveDesign);
+  const generating = useEditorStore((state) => state.generating);
+  const startBatch = useEditorStore((state) => state.startBatch);
   const notify = useEditorStore((state) => state.notify);
   const elementCount = useEditorStore((state) => state.elements.length);
 
@@ -42,7 +42,8 @@ export function TopBar() {
     if (next !== zoom) setView(next, pan);
   };
 
-  const handleGenerate = () => {
+  // Save and Generate both persist the design as a job and start rendering.
+  const handleStart = () => {
     if (!template) {
       notify("Upload a PDF first", "error");
       return;
@@ -51,8 +52,8 @@ export function TopBar() {
       notify("Add at least one element first", "error");
       return;
     }
-    void saveDesign().then(() => {
-      window.location.href = "/jobs";
+    void startBatch().then((started) => {
+      if (started) window.location.href = "/jobs";
     });
   };
 
@@ -126,22 +127,22 @@ export function TopBar() {
       <div className="flex shrink-0 items-center gap-2">
         <button
           type="button"
-          onClick={() => void saveDesign()}
-          disabled={!template || saving}
+          onClick={handleStart}
+          disabled={!template || generating}
           className="ed-btn ed-btn-outline"
-          title={template ? "Save design" : "Upload a PDF first"}
+          title={template ? "Save and start rendering" : "Upload a PDF first"}
         >
-          {saving ? (
+          {generating ? (
             <LoaderCircle className="ed-spin h-4 w-4" aria-hidden="true" />
           ) : (
             <Save className="h-4 w-4" aria-hidden="true" />
           )}
-          {saving ? "Saving…" : "Save"}
+          {generating ? "Starting…" : "Save"}
         </button>
         <button
           type="button"
-          onClick={handleGenerate}
-          disabled={!template}
+          onClick={handleStart}
+          disabled={!template || generating}
           className="ed-btn ed-btn-primary"
           title={template ? "Generate certificates" : "Upload a PDF first"}
         >

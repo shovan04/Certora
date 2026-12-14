@@ -1,24 +1,39 @@
-import { LIMITS } from "../constants";
+import { createPrismaClient } from "../configs/prisma";
 import type { Env } from "../interfaces/env.interface";
 
+const JOBS_PER_RUN = 20;
+const DELETE_BATCH = 100;
+
 /**
- * Daily cleanup (TRD §10): delete certificate files for expired jobs.
- * Verification rows stay in D1; only R2 objects go away.
+ * Daily cleanup: delete R2 objects for expired jobs, then mark them expired.
+ * Verification rows stay in D1; only files go away (TRD §10).
  */
 export class CleanupExpiredService {
   async run(env: Env): Promise<void> {
-    const cutoff = new Date(Date.now() - LIMITS.retentionDays * 24 * 60 * 60 * 1000);
+    const prisma = createPrismaClient(env);
+    const expired = await prisma.job.findMany({
+      where: { expiresAt: { lt: new Date() }, status: { not: "expired" } },
+      take: JOBS_PER_RUN,
+      select: { id: true },
+    });
+    if (expired.length === 0) return;
 
-    const expired = await env.DB.prepare(
-      "SELECT id FROM jobs WHERE expires_at < ? LIMIT 100",
-    )
-      .bind(cutoff.toISOString())
-      .all<{ id: string }>();
+    for (const job of expired) {
+      const prefix = "jobs/" + job.id + "/";
+      let cursor: string | undefined;
+      do {
+        const listed = await env.FILES.list({ prefix, cursor, limit: DELETE_BATCH });
+        if (listed.objects.length > 0) {
+          await env.FILES.delete(listed.objects.map((object) => object.key));
+        }
+        cursor = listed.truncated ? listed.cursor : undefined;
+      } while (cursor);
 
-    if (expired.results.length === 0) return;
+      await prisma.certificate.updateMany({ where: { jobId: job.id }, data: { r2Key: null } });
+      await prisma.job.updateMany({ where: { id: job.id }, data: { status: "expired" } });
+    }
 
-    // TODO(phase-6): list and delete R2 objects under jobs/{jobId}/, then null r2_key.
-    console.info({ message: "Cleanup tick", expiredJobs: expired.results.length });
+    console.info({ message: "Cleanup tick", expiredJobs: expired.length });
   }
 }
 

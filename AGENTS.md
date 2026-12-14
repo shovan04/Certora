@@ -12,8 +12,13 @@ If code and these files disagree, stop and ask.
 Users upload a PDF template and Excel or CSV data, place fields on a canvas, generate certificates through a Redis queue and download a ZIP.
 
 **Current scope (v1):**
-- No authentication (anonymous access)
-- No image upload (text, certificate ID, and QR elements only)
+- Anonymous access with cookie-based visitor identity (`__Host-visitor`): no passwords or accounts.
+  Every template/asset/job query is scoped to the visitor; recovery links can restore a visitor on
+  another browser. Never accept a user id from a URL, body, or header.
+- Elements: text, certificate ID, QR code, and uploaded PNG/JPEG images (max 2 MB, real decode
+  before storage). Image assets are owner-scoped when rendered.
+- Redis queue (Upstash) renders batches in 25-row chunks with an inline fallback; results download
+  as a ZIP with `manifest.csv`.
 - Frontend-first approach: build a clean, minimal UI before backend integration
 
 ## Stack

@@ -10,9 +10,12 @@ dist/
 coverage/
 *.tsbuildinfo
 
+
 # generated
 backend/src/generated/
 backend/worker-configuration.d.ts
+qa/
+docs/
 
 # secrets & local state
 .dev.vars
@@ -22,7 +25,7 @@ backend/worker-configuration.d.ts
 .env.*
 !.env.example
 *.local
-
+test-results/
 *.png
 
 # tooling / os

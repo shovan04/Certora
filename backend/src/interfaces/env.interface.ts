@@ -4,6 +4,10 @@ export interface Env {
   FILES: R2Bucket;
 
   ENVIRONMENT?: string;
+  /** Public frontend origin used for recovery links (never a request header). */
+  FRONTEND_URL?: string;
+  /** Test-only escape hatch; never set in production. */
+  RATE_LIMIT_DISABLED?: string;
 
   UPSTASH_REDIS_REST_URL?: string;
   UPSTASH_REDIS_REST_TOKEN?: string;
@@ -15,20 +19,16 @@ export type AppEnvironment = "development" | "production";
 export interface AppConfig {
   environment: AppEnvironment;
   isProduction: boolean;
+  frontendUrl: string;
   redis: { url: string; token: string } | null;
-}
-
-export interface SessionUser {
-  id: string;
-  email: string;
-  name: string | null;
 }
 
 /** Hono context: bindings + per-request variables. */
 export interface AppVariables {
   config: AppConfig;
   requestId: string;
-  user?: SessionUser;
+  /** Derived from the session cookie by identify(); null when unproven. */
+  visitorId: string | null;
 }
 
 export type AppEnv = {

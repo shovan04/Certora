@@ -1,8 +1,14 @@
-# Copy to .dev.vars (gitignored) and fill in.
-# For local development with wrangler dev.
+# Copy to .dev.vars (gitignored) and fill in real values.
+# wrangler dev reads this file; the root .env is only for tooling.
 
 ENVIRONMENT=development
+# Public frontend origin used to build recovery links.
+FRONTEND_URL=http://localhost:4321
 
-# Upstash Redis (queue) — https://console.upstash.com
+# Upstash Redis — queue chunks + shared rate limiting
+# Console: https://console.upstash.com → your database → REST API
 UPSTASH_REDIS_REST_URL=
 UPSTASH_REDIS_REST_TOKEN=
+
+# Test-only: disables rate limiting for load tests. Never set in production.
+# RATE_LIMIT_DISABLED=true

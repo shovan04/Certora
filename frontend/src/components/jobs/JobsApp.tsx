@@ -11,8 +11,8 @@ import {
   TriangleAlert,
   X,
 } from "lucide-react";
-import type { Batch, BatchRow } from "./mock";
-import { JOBS_API_MOCK, getBatch, listBatches, retryFailed, zipUrl } from "../../lib/jobs-api";
+import type { Batch, BatchRow } from "./types";
+import { getBatch, listBatches, retryFailed, zipUrl } from "../../lib/jobs-api";
 
 type Tab = "all" | "processing" | "completed" | "attention";
 type Tone = "info" | "success" | "error";
@@ -173,14 +173,14 @@ export default function JobsApp() {
     };
   }, [hasActive, refresh]);
 
-  // Load drawer detail (mock rows ship with the list; real API may need a fetch).
+  // The list already carries rows; fall back to the detail endpoint if not.
   useEffect(() => {
     if (!selectedId) {
       setDetail(null);
       return;
     }
     const local = batches.find((batch) => batch.id === selectedId) ?? null;
-    if (local && (JOBS_API_MOCK || local.rows.length > 0)) {
+    if (local && local.rows.length > 0) {
       setDetail(local);
       setDetailLoading(false);
       return;
@@ -274,16 +274,9 @@ export default function JobsApp() {
     [notify, refresh],
   );
 
-  const handleZip = useCallback(
-    (batch: Batch) => {
-      if (JOBS_API_MOCK) {
-        notify("ZIP download needs the jobs API (GET /api/jobs).", "info");
-        return;
-      }
-      window.location.assign(zipUrl(batch.id));
-    },
-    [notify],
-  );
+  const handleZip = useCallback((batch: Batch) => {
+    window.location.assign(zipUrl(batch.id));
+  }, []);
 
   const copyVerifyLink = useCallback(
     async (row: BatchRow) => {

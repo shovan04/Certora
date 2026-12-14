@@ -1,15 +1,16 @@
 import { CRON } from "../constants";
 import type { Env } from "../interfaces/env.interface";
 import { cleanupExpiredService } from "./cleanup.service";
-import { queueDrainService } from "./queue-drain.service";
+import { drain, reap } from "./queue.service";
 
 /**
- * Cloudflare cron entry point. Each trigger maps to exactly one task so a slow
- * task cannot starve the other.
+ * Cloudflare cron entry point. The queue drain runs every minute (reaping
+ * abandoned leases first); cleanup runs once a day.
  */
 export async function runScheduledTasks(cron: string, env: Env): Promise<void> {
   if (cron === CRON.queueDrain) {
-    await queueDrainService.drain(env);
+    await reap(env);
+    await drain(env, 8); // up to 200 certificates per run
     return;
   }
 
@@ -18,5 +19,5 @@ export async function runScheduledTasks(cron: string, env: Env): Promise<void> {
     return;
   }
 
-  console.warn(`Unhandled cron expression: ${cron}`);
+  console.warn("Unhandled cron expression: " + cron);
 }

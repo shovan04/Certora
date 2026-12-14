@@ -4,16 +4,16 @@ import { LIMITS, R2_PREFIX } from "../constants";
 import { HttpException } from "../exceptions/http.exception";
 import { toTemplateUploadException } from "../exceptions/pdf.exception";
 import { createPrismaClient } from "../configs/prisma";
+import { ensureVisitor } from "../middlewares/identify";
+import { rateLimit } from "../middlewares/rate-limit";
 import { newId, safeKeySegment } from "../utilities/id";
 import { ok } from "../utilities/response";
 import type { AppEnv } from "../interfaces/env.interface";
 
+export const uploadRateLimit = rateLimit(30, 60_000);
+
 export class TemplatesController {
   async upload(c: Context<AppEnv>) {
-    const user = c.get("user");
-    if (!user) {
-      throw new Error("User not authenticated");
-    }
     const formData = await c.req.formData();
     const file = formData.get("file");
 
@@ -22,7 +22,7 @@ export class TemplatesController {
     }
 
     if (file.size > LIMITS.maxTemplateBytes) {
-      throw HttpException.payloadTooLarge(`Template exceeds ${LIMITS.maxTemplateBytes / 1024 / 1024} MB limit`);
+      throw HttpException.payloadTooLarge("Template exceeds " + LIMITS.maxTemplateBytes / 1024 / 1024 + " MB limit");
     }
 
     if (!file.name.toLowerCase().endsWith(".pdf")) {
@@ -42,18 +42,20 @@ export class TemplatesController {
 
     const pageStr = formData.get("page");
     const pageIndex = pageStr ? parseInt(pageStr as string, 10) : 0;
-    
+
     if (isNaN(pageIndex) || pageIndex < 0) {
       throw HttpException.unprocessable("Invalid page number");
     }
 
     const page = pages[pageIndex];
     if (!page) {
-      throw HttpException.unprocessable(`Page ${pageIndex} does not exist (PDF has ${pages.length} pages)`);
+      throw HttpException.unprocessable("Page " + pageIndex + " does not exist (PDF has " + pages.length + " pages)");
     }
 
+    // A visitor row is created only now, on the first save.
+    const ownerId = await ensureVisitor(c);
     const id = newId();
-    const r2Key = `${R2_PREFIX.templates}/${safeKeySegment(file.name)}-${id}.pdf`;
+    const r2Key = R2_PREFIX.templates + "/" + safeKeySegment(file.name) + "-" + id + ".pdf";
 
     await c.env.FILES.put(r2Key, bytes);
 
@@ -61,7 +63,7 @@ export class TemplatesController {
     const template = await prisma.template.create({
       data: {
         id,
-        userId: user.id,
+        userId: ownerId,
         r2Key,
         page: pageIndex,
         width: page.width,
@@ -81,13 +83,12 @@ export class TemplatesController {
   }
 
   async list(c: Context<AppEnv>) {
-    const user = c.get("user");
-    if (!user) {
-      throw new Error("User not authenticated");
-    }
+    const ownerId = c.get("visitorId");
+    // Rule 5: no proven ownership, no data.
+    if (!ownerId) return ok(c, []);
     const prisma = createPrismaClient(c.env);
     const templates = await prisma.template.findMany({
-      where: { userId: user.id },
+      where: { userId: ownerId },
       orderBy: { createdAt: "desc" },
       select: {
         id: true,
@@ -102,15 +103,13 @@ export class TemplatesController {
   }
 
   async preview(c: Context<AppEnv>) {
-    const user = c.get("user");
-    if (!user) {
-      throw new Error("User not authenticated");
-    }
+    const ownerId = c.get("visitorId");
     const id = c.req.param("id");
+    if (!ownerId) throw HttpException.notFound("Template not found");
 
     const prisma = createPrismaClient(c.env);
     const template = await prisma.template.findFirst({
-      where: { id, userId: user.id },
+      where: { id, userId: ownerId },
     });
 
     if (!template) {
@@ -126,9 +125,24 @@ export class TemplatesController {
     return new Response(bytes, {
       headers: {
         "Content-Type": "application/pdf",
-        "Content-Disposition": `inline; filename="template.pdf"`,
+        "Content-Disposition": "inline; filename=template.pdf",
+        "Cache-Control": "private, no-store",
       },
     });
+  }
+
+  async remove(c: Context<AppEnv>) {
+    const ownerId = c.get("visitorId");
+    const id = c.req.param("id");
+    if (!ownerId) throw HttpException.notFound("Template not found");
+
+    const prisma = createPrismaClient(c.env);
+    // Ownership is part of the query, never a separate check.
+    const deleted = await prisma.template.deleteMany({
+      where: { id, userId: ownerId },
+    });
+    if (deleted.count === 0) throw HttpException.notFound("Template not found");
+    return ok(c, { deleted: true });
   }
 }
 

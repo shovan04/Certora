@@ -1,4 +1,5 @@
 import * as pdfjsLib from "pdfjs-dist";
+import { apiUrl } from "../../lib/api-base";
 import type Konva from "konva";
 import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import {
@@ -636,7 +637,9 @@ function usePdfImage(template: Template | null): HTMLImageElement | null {
 
     const load = async () => {
       try {
-        const response = await fetch(`/api/templates/${template.id}/preview`);
+        const response = await fetch(apiUrl(`/api/templates/${template.id}/preview`), {
+          credentials: "include",
+        });
         if (!response.ok) return;
         const pdf = await pdfjsLib.getDocument({
           data: await response.arrayBuffer(),
@@ -721,6 +724,7 @@ function EmptyCanvas() {
         <input
           ref={inputRef}
           type="file"
+          aria-label="Template PDF file"
           accept=".pdf,application/pdf"
           className="hidden"
           onChange={(event) => {
