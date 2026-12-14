@@ -24,8 +24,8 @@
   // See TRD §7 — the queue itself lives in Upstash Redis.
   "triggers": { "crons": ["* * * * *", "0 2 * * *"] },
 
-  // Workers Paid allows up to 5 minutes of CPU per invocation (TRD §11).
-  "limits": { "cpu_ms": 300000 },
+  // API hostname. The frontend (Pages) calls this origin cross-site.
+  "routes": [{ "pattern": "api.certora.shovan04.in", "custom_domain": true }],
 
   "vars": { "ENVIRONMENT": "production", "FRONTEND_URL": "https://certora.shovan04.in" }
 

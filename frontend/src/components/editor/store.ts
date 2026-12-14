@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { apiUrl } from "../../lib/api-base";
 import type { ElementType } from "@certora/shared";
 import {
   EMPTY_DATA,
@@ -353,7 +354,11 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       const formData = new FormData();
       formData.append("file", file);
       formData.append("page", "0");
-      const response = await fetch("/api/templates", { method: "POST", body: formData });
+      const response = await fetch(apiUrl("/api/templates"), {
+        method: "POST",
+        body: formData,
+        credentials: "include",
+      });
       const template = await readEnvelope<Template>(response);
       get().setTemplate(template, file.name);
       if (get().designName === "Untitled design") {
@@ -461,7 +466,11 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       const formData = new FormData();
       formData.append("file", file);
       formData.append("kind", "image");
-      const response = await fetch("/api/assets", { method: "POST", body: formData });
+      const response = await fetch(apiUrl("/api/assets"), {
+        method: "POST",
+        body: formData,
+        credentials: "include",
+      });
       const asset = await readEnvelope<{ id: string }>(response);
       get().updateElement(id, { assetId: asset.id });
       get().notify("Image added", "success");
@@ -514,8 +523,9 @@ export const useEditorStore = create<EditorState>((set, get) => ({
         elements: state.elements,
         rows: state.data.rows,
       };
-      const response = await fetch("/api/jobs", {
+      const response = await fetch(apiUrl("/api/jobs"), {
         method: "POST",
+        credentials: "include",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });

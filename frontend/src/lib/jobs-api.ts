@@ -1,5 +1,6 @@
 import type { Batch } from "../components/jobs/types";
 import { apiFetch } from "./api";
+import { apiUrl } from "./api-base";
 
 /**
  * Jobs data access. Backed by the Worker; no mock data.
@@ -30,5 +31,5 @@ export async function retryFailed(id: string): Promise<number> {
 }
 
 export function zipUrl(id: string): string {
-  return JOBS_ROUTES.zip(id);
+  return apiUrl(JOBS_ROUTES.zip(id));
 }
