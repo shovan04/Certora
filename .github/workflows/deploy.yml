@@ -260,6 +260,24 @@ jobs:
           echo "::warning::Could not attach '$DOMAIN' (HTTP $status). Token needs Zone · DNS: Edit + Zone · Read, or attach it in the dashboard."
           head -c 600 /tmp/attach-result.json || true
 
+      - name: Wait for API custom domain TLS
+        run: |
+          set -euo pipefail
+          url="https://$API_DOMAIN/api/health"
+          echo "Waiting for $url to serve TLS (custom-domain certificates can take a few minutes)..."
+          for attempt in $(seq 1 40); do
+            if body=$(curl -fsS --max-time 10 "$url" 2>/dev/null); then
+              echo "$body"
+              echo "TLS ready after $((attempt * 15 - 15))s"
+              exit 0
+            fi
+            echo "attempt $attempt/40: not ready yet"
+            sleep 15
+          done
+          echo "::error::https://$API_DOMAIN did not serve TLS after 10 minutes. Check Workers & Pages → $WORKER_NAME → Settings → Domains & Routes (status must be Active) and that the DNS record is proxied."
+          curl -sv --max-time 10 "$url" 2>&1 | tail -20 || true
+          exit 1
+
       - name: Smoke test API and frontend
         run: |
           set -euo pipefail
