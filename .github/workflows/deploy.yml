@@ -260,34 +260,35 @@ jobs:
           echo "::warning::Could not attach '$DOMAIN' (HTTP $status). Token needs Zone · DNS: Edit + Zone · Read, or attach it in the dashboard."
           head -c 600 /tmp/attach-result.json || true
 
-      - name: Wait for API custom domain TLS
-        run: |
-          set -euo pipefail
-          url="https://$API_DOMAIN/api/health"
-          echo "Waiting for $url to serve TLS (custom-domain certificates can take a few minutes)..."
-          for attempt in $(seq 1 40); do
-            if body=$(curl -fsS --max-time 10 "$url" 2>/dev/null); then
-              echo "$body"
-              echo "TLS ready after $((attempt * 15 - 15))s"
-              exit 0
-            fi
-            echo "attempt $attempt/40: not ready yet"
-            sleep 15
-          done
-          echo "::error::https://$API_DOMAIN did not serve TLS after 10 minutes. Check Workers & Pages → $WORKER_NAME → Settings → Domains & Routes (status must be Active) and that the DNS record is proxied."
-          curl -sv --max-time 10 "$url" 2>&1 | tail -20 || true
-          exit 1
-
       - name: Smoke test API and frontend
         run: |
           set -euo pipefail
-          echo "API health:"
-          curl -fsS "https://$API_DOMAIN/api/health" | tee /tmp/health.json
-          grep -q '"environment":"production"' /tmp/health.json
-          grep -q '"redis":"up"' /tmp/health.json
+          url="https://$API_DOMAIN/api/health"
+          echo "API health: $url"
+          body=""
+          rc=0
+          for attempt in $(seq 1 6); do
+            body=$(curl -4 -sS --max-time 15 "$url" 2>/tmp/curl.err) || rc=$?
+            if [ "$rc" = 0 ]; then
+              echo "$body"
+              break
+            fi
+            echo "attempt $attempt/6 failed: curl exit $rc - $(head -c 300 /tmp/curl.err)"
+            sleep 10
+          done
+          if [ -z "$body" ]; then
+            echo "::error::Production API is not reachable over HTTPS (curl exit $rc)."
+            echo "--- DNS ---"
+            getent ahosts "$API_DOMAIN" || true
+            echo "--- TLS / HTTP diagnostics ---"
+            curl -4 -sv --max-time 10 "$url" 2>&1 | tail -25 || true
+            exit 1
+          fi
+          grep -q '"environment":"production"' <<< "$body"
+          grep -q '"redis":"up"' <<< "$body"
 
           echo "CORS preflight from the frontend origin:"
-          headers=$(curl -sS -D - -o /dev/null -X OPTIONS "https://$API_DOMAIN/api/jobs" \
+          headers=$(curl -4 -sS -D - -o /dev/null -X OPTIONS "https://$API_DOMAIN/api/jobs" \
             -H "Origin: https://$FRONTEND_DOMAIN" \
             -H "Access-Control-Request-Method: POST" \
             -H "Access-Control-Request-Headers: content-type")
@@ -295,8 +296,8 @@ jobs:
           printf '%s' "$headers" | grep -qi "access-control-allow-credentials: true"
 
           echo "Frontend:"
-          curl -fsS -o /dev/null "https://$FRONTEND_DOMAIN/"
-          curl -fsS -o /dev/null "https://$FRONTEND_DOMAIN/editor"
+          curl -4 -fsS -o /dev/null "https://$FRONTEND_DOMAIN/"
+          curl -4 -fsS -o /dev/null "https://$FRONTEND_DOMAIN/editor"
           echo "Production smoke test passed."
 
       - name: Remove CI-only wrangler config
