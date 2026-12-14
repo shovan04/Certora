@@ -14,5 +14,9 @@
     "db:migrate": "pnpm --filter @certora/backend db:migrate",
     "db:generate": "pnpm --filter @certora/backend db:generate",
     "deploy": "pnpm build && pnpm --filter @certora/backend deploy"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.0",
+    "autocannon": "^9.0.0"
   }
 }

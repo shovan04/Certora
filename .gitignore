@@ -13,6 +13,7 @@ coverage/
 # generated
 backend/src/generated/
 backend/worker-configuration.d.ts
+qa/
 
 # secrets & local state
 .dev.vars
