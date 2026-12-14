@@ -266,26 +266,39 @@ jobs:
           url="https://$API_DOMAIN/api/health"
           echo "API health: $url"
           body=""
-          rc=0
-          for attempt in $(seq 1 6); do
-            body=$(curl -4 -sS --max-time 15 "$url" 2>/tmp/curl.err) || rc=$?
+          status=""
+          for attempt in $(seq 1 3); do
+            rc=0
+            status=$(curl -4 -sS -D /tmp/smoke.headers -o /tmp/smoke.body -w '%{http_code}' --max-time 15 "$url") || rc=$?
             if [ "$rc" = 0 ]; then
-              echo "$body"
-              break
+              body=$(cat /tmp/smoke.body)
+              echo "HTTP $status"
+              if grep -qiE 'cf-mitigated: challenge' /tmp/smoke.headers || grep -qi 'Just a moment' <<< "$body"; then
+                echo "::error::Cloudflare bot challenge is blocking the CI runner, not a TLS problem."
+                echo "The API is healthy for normal clients; allow api.certora.shovan04.in in the zone's bot protection (Security → Bots / WAF skip rule), then re-run."
+                echo "--- challenge headers ---"
+                grep -iE 'cf-ray|cf-mitigated|server: cloudflare' /tmp/smoke.headers || true
+                exit 1
+              fi
+              if [ "$status" = "200" ]; then
+                break
+              fi
+              echo "attempt $attempt/3: HTTP $status"
+            else
+              echo "attempt $attempt/3: curl exit $rc - $(head -c 300 /tmp/smoke.err 2>/dev/null || true)"
             fi
-            echo "attempt $attempt/6 failed: curl exit $rc - $(head -c 300 /tmp/curl.err)"
             sleep 10
           done
-          if [ -z "$body" ]; then
-            echo "::error::Production API is not reachable over HTTPS (curl exit $rc)."
+          if [ "$status" != "200" ]; then
+            echo "::error::Production API is not reachable (HTTP $status)."
             echo "--- DNS ---"
             getent ahosts "$API_DOMAIN" || true
-            echo "--- TLS / HTTP diagnostics ---"
+            echo "--- diagnostics ---"
             curl -4 -sv --max-time 10 "$url" 2>&1 | tail -25 || true
             exit 1
           fi
-          grep -q '"environment":"production"' <<< "$body"
-          grep -q '"redis":"up"' <<< "$body"
+          grep -q '"environment":"production"' /tmp/smoke.body
+          grep -q '"redis":"up"' /tmp/smoke.body
 
           echo "CORS preflight from the frontend origin:"
           headers=$(curl -4 -sS -D - -o /dev/null -X OPTIONS "https://$API_DOMAIN/api/jobs" \
