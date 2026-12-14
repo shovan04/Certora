@@ -65,3 +65,14 @@ function normaliseRotation(angle: number): PageRotation {
   }
   return 0;
 }
+export { createCertificateRenderer, VERIFY_BASE_URL } from "./certificate";
+export type {
+  CertificateRenderer,
+  RenderAsset,
+  RendererOptions,
+  RenderInput,
+  Script,
+  ScriptFonts,
+} from "./certificate";
+export { inspectRasterImage } from "./image";
+export type { RasterImageInfo } from "./image";

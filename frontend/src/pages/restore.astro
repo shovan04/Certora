@@ -1,0 +1,29 @@
+---
+import RestoreApp from "../components/restore/RestoreApp";
+import { csp } from "../lib/csp";
+import "../styles/global.css";
+const CSP = csp(import.meta.env.DEV);
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content={CSP} />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>Restore · Certora</title>
+    <meta name="robots" content="noindex" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500&family=Inter:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body class="min-h-screen bg-[#fbf6ee]">
+    <main class="px-6">
+      <RestoreApp client:load />
+    </main>
+  </body>
+</html>

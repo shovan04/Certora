@@ -18,6 +18,13 @@ export const QUEUE = {
 } as const;
 
 /** Product limits (PRD §7). */
+/**
+ * Largest batch a production Worker may render inline when the queue is
+ * unavailable. Bigger batches are rejected with 503 before any rows exist.
+ * Local development ignores this and keeps the full inline fallback.
+ */
+export const PROD_SAFE_INLINE_ROWS = 25;
+
 export const LIMITS = {
   maxRowsPerBatch: 2_000,
   maxTemplateBytes: 2 * 1024 * 1024,

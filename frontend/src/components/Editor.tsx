@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import type { CSSProperties } from "react";
 import { CheckCircle2, Info, TriangleAlert } from "lucide-react";
 import { TopBar } from "./editor/TopBar";
@@ -6,6 +6,7 @@ import { LeftPanel } from "./editor/LeftPanel";
 import { CanvasStage } from "./editor/CanvasStage";
 import { Inspector } from "./editor/Inspector";
 import { useEditorStore } from "./editor/store";
+import { loadEditorDraft, saveEditorDraft } from "./editor/draft";
 
 /**
  * Editor shell: top bar, collapsible insert/data panel, canvas, inspector.
@@ -16,12 +17,77 @@ export default function Editor() {
   const leftOpen = useEditorStore((state) => state.leftOpen);
   const setLeftOpen = useEditorStore((state) => state.setLeftOpen);
   const toast = useEditorStore((state) => state.toast);
+  const batchError = useEditorStore((state) => state.batchError);
+  const clearBatchError = useEditorStore((state) => state.clearBatchError);
 
   useEditorShortcuts();
+
+  // Draft persistence: restore on mount, debounce-save every change. Blob
+  // preview URLs are stripped; image elements keep their assetId for output.
+  const hydrated = useRef(false);
+  useEffect(() => {
+    let cancelled = false;
+    void loadEditorDraft().then((draft) => {
+      if (cancelled) return;
+      if (draft) useEditorStore.getState().hydrateFromDraft(draft);
+      hydrated.current = true;
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const unsubscribe = useEditorStore.subscribe((state, previous) => {
+      if (!hydrated.current) return;
+      if (
+        state.template === previous.template &&
+        state.elements === previous.elements &&
+        state.data === previous.data &&
+        state.designName === previous.designName
+      ) {
+        return;
+      }
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(() => {
+        void saveEditorDraft({
+          template: state.template,
+          templateName: state.templateName,
+          designName: state.designName,
+          elements: state.elements,
+          data: state.data,
+          savedAt: Date.now(),
+        });
+      }, 400);
+    });
+    return () => {
+      unsubscribe();
+      if (timer) clearTimeout(timer);
+    };
+  }, []);
 
   return (
     <div className="editor-root">
       <TopBar />
+
+      {batchError && (
+        <div
+          role="alert"
+          className="flex items-start gap-2 border-b border-[#ecd9d2] bg-[#fdf2ef] px-4 py-2 text-[12.5px] leading-5 text-[#8f3a28]"
+        >
+          <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+          <span className="flex-1">{batchError}</span>
+          <button
+            type="button"
+            onClick={clearBatchError}
+            aria-label="Dismiss batch error"
+            className="rounded px-1 text-[#8f3a28] hover:bg-[#f6e2dc]"
+          >
+            ×
+          </button>
+        </div>
+      )}
 
       <div className="flex min-h-0 flex-1">
         {leftOpen ? (

@@ -281,6 +281,7 @@ function ElementInspector({ element }: { element: EditorElement }) {
           <input
             ref={imageInputRef}
             type="file"
+            aria-label="Image file"
             accept="image/*"
             className="hidden"
             onChange={(event) => {

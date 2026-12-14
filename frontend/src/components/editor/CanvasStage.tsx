@@ -721,6 +721,7 @@ function EmptyCanvas() {
         <input
           ref={inputRef}
           type="file"
+          aria-label="Template PDF file"
           accept=".pdf,application/pdf"
           className="hidden"
           onChange={(event) => {

@@ -1,17 +1,20 @@
 ---
 import "../styles/global.css";
+import { csp } from "../lib/csp";
 import "../styles/home.css";
 import Header from "../components/home/Header.astro";
 import Hero from "../components/home/Hero.astro";
 import Features from "../components/home/Features.astro";
 import Steps from "../components/home/Steps.astro";
 import Footer from "../components/home/Footer.astro";
+const CSP = csp(import.meta.env.DEV);
 ---
 
 <!doctype html>
 <html lang="en">
   <head>
     <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content={CSP} />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <title>Certora — Bulk certificates from your own PDF and spreadsheet</title>

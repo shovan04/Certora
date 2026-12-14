@@ -11,6 +11,8 @@ export type ErrorCode =
   | "PAYLOAD_TOO_LARGE"
   | "UNPROCESSABLE_ENTITY"
   | "RATE_LIMITED"
+  | "GONE"
+  | "SERVICE_UNAVAILABLE"
   | "INTERNAL_ERROR";
 
 export class HttpException extends Error {
@@ -52,6 +54,14 @@ export class HttpException extends Error {
 
   static unprocessable(message = "Unprocessable request", details?: unknown): HttpException {
     return new HttpException(422, "UNPROCESSABLE_ENTITY", message, details);
+  }
+
+  static gone(message = "This resource no longer exists"): HttpException {
+    return new HttpException(410, "GONE", message);
+  }
+
+  static serviceUnavailable(message = "Service temporarily unavailable"): HttpException {
+    return new HttpException(503, "SERVICE_UNAVAILABLE", message);
   }
 
   static internal(message = "Unexpected server error"): HttpException {

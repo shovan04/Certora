@@ -177,6 +177,7 @@ function TemplateCard() {
       <input
         ref={inputRef}
         type="file"
+        aria-label="Template PDF file"
         accept=".pdf,application/pdf"
         className="hidden"
         onChange={(event) => {
@@ -254,6 +255,7 @@ function DataTab() {
         <input
           ref={inputRef}
           type="file"
+          aria-label="Certificate data file (CSV or Excel)"
           accept=".csv,.xlsx,.xls,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
           className="hidden"
           onChange={(event) => {

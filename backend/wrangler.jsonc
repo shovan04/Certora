@@ -5,6 +5,9 @@
   "compatibility_date": "2026-12-12",
   "observability": { "enabled": true },
 
+  // Static Noto fonts are bundled so Indic text renders without an R2 upload.
+  "rules": [{ "type": "Data", "globs": ["**/*.ttf"], "fallthrough": true }],
+
   // Bindings. Replace database_id with the output of:
   //   pnpm dlx wrangler d1 create certora-db
   "d1_databases": [
@@ -24,7 +27,7 @@
   // Workers Paid allows up to 5 minutes of CPU per invocation (TRD §11).
   "limits": { "cpu_ms": 300000 },
 
-  "vars": { "ENVIRONMENT": "production" }
+  "vars": { "ENVIRONMENT": "production", "FRONTEND_URL": "https://certora.shovan04.in" }
 
   // Single-Worker deployment (TRD §1) would additionally need:
   // "assets": { "directory": "../frontend/dist", "binding": "ASSETS",
