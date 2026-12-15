@@ -1,24 +1,28 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
 @import "tailwindcss";
 
+/* Certora brand tokens — see certora-brand-kit/BRAND-GUIDE.md */
 @theme {
-  --color-primary: #1E3A5F;
-  --color-on-primary: #FFFFFF;
-  --color-secondary: #2563EB;
-  --color-accent: #059669;
-  --color-background: #F8FAFC;
-  --color-foreground: #0F172A;
-  --color-card: #FFFFFF;
-  --color-muted: #F1F3F5;
-  --color-muted-foreground: #475569;
-  --color-border: #E4E7EB;
-  --color-destructive: #DC2626;
-  --color-ring: #1E3A5F;
+  --color-primary: #171f33;
+  --color-on-primary: #fffefb;
+  --color-secondary: #8c6d34;
+  --color-accent: #d4b473;
+  --color-background: #fbf6ee;
+  --color-foreground: #171f33;
+  --color-card: #fffefb;
+  --color-muted: #f5eee0;
+  --color-muted-foreground: #4f566b;
+  --color-border: #e8e0cf;
+  --color-destructive: #9d3c2b;
+  --color-ring: #8c6d34;
+
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-serif: "Newsreader", Georgia, "Times New Roman", serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
 @layer base {
   body {
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    font-family: var(--font-sans);
     color: var(--color-foreground);
     background: var(--color-background);
     -webkit-font-smoothing: antialiased;

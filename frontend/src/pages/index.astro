@@ -7,6 +7,7 @@ import Hero from "../components/home/Hero.astro";
 import Features from "../components/home/Features.astro";
 import Steps from "../components/home/Steps.astro";
 import Footer from "../components/home/Footer.astro";
+import BrandHead from "../components/BrandHead.astro";
 const CSP = csp(import.meta.env.DEV);
 ---
 
@@ -16,17 +17,10 @@ const CSP = csp(import.meta.env.DEV);
     <meta charset="utf-8" />
     <meta http-equiv="Content-Security-Policy" content={CSP} />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <title>Certora — Bulk certificates from your own PDF and spreadsheet</title>
-    <meta
-      name="description"
-      content="Upload your template, add an Excel or CSV list, place the fields, and download every certificate in one ZIP."
-    />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Inter:wght@400;500;600&family=Pinyon+Script&display=swap"
-      rel="stylesheet"
+    <BrandHead
+      title="Certora — Bulk Certificate Generator"
+      description="Turn your own PDF template and Excel or CSV list into personalised certificates in bulk. Place fields, generate unique IDs and QR codes, and download the complete batch in one ZIP."
+      path="/"
     />
     <script is:inline>
       document.documentElement.classList.add("js");

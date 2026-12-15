@@ -1,13 +1,16 @@
 ---
 import "../styles/global.css";
 import { csp } from "../lib/csp";
+import BrandHead from "../components/BrandHead.astro";
 const CSP = csp(import.meta.env.DEV);
 
 interface Props {
   title?: string;
+  description?: string;
 }
 
-const { title = "Certora" } = Astro.props;
+const { title = "Certora", description = "Generate bulk certificates from your own PDF template and spreadsheet." } = Astro.props;
+const pageTitle = title === "Certora" ? "Certora — Bulk Certificate Generator" : title + " · Certora";
 const currentPath = Astro.url.pathname;
 
 const nav = [
@@ -23,15 +26,13 @@ const nav = [
     <meta charset="utf-8" />
     <meta http-equiv="Content-Security-Policy" content={CSP} />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <title>{title} · Certora</title>
-    <meta name="description" content="Generate bulk certificates from a PDF template and spreadsheet data." />
+    <BrandHead title={pageTitle} description={description} path={currentPath} />
   </head>
   <body class="min-h-screen bg-background">
     <header class="sticky top-0 z-50 border-b border-border/50 bg-card/70 backdrop-blur-xl">
       <div class="mx-auto flex max-w-7xl items-center justify-between px-6 py-3">
-        <a href="/" class="flex items-center gap-2 text-base font-semibold tracking-tight">
-          Certora
+        <a href="/" class="flex items-center" aria-label="Certora home">
+          <img src="/logo/certora-horizontal.svg" alt="Certora" class="h-7 w-auto" />
         </a>
         <nav class="flex items-center gap-1">
           {nav.map((item) => (

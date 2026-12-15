@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="180" viewBox="0 0 900 180">
+<defs><linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#8c6d34"/><stop offset=".48" stop-color="#d4b473"/><stop offset="1" stop-color="#9a7638"/></linearGradient></defs>
+<g transform="translate(0 -6) scale(.34)">
+ <circle cx="256" cy="256" r="208" fill="none" stroke="url(#gold)" stroke-width="5"/><circle cx="256" cy="256" r="192" fill="none" stroke="#a88443" stroke-opacity=".55" stroke-width="2"/><circle cx="256" cy="256" r="169" fill="none" stroke="#a88443" stroke-opacity=".38" stroke-width="2" stroke-dasharray="2 8"/>
+ <g fill="url(#gold)"><path d="M256 28 271 48 256 68 241 48Z"/><path d="M256 444 271 464 256 484 241 464Z"/><path d="M28 256 48 241 68 256 48 271Z"/><path d="M444 256 464 241 484 256 464 271Z"/></g>
+ <g fill="none" stroke="url(#gold)" stroke-width="4"><path d="M130 147 C151 121 177 118 190 134 C198 144 194 158 183 162"/><path d="M382 147 C361 121 335 118 322 134 C314 144 318 158 329 162"/><path d="M130 365 C151 391 177 394 190 378 C198 368 194 354 183 350"/><path d="M382 365 C361 391 335 394 322 378 C314 368 318 354 329 350"/></g>
+ <path d="M337 176 C319 157 291 148 260 150 C207 153 169 198 169 255 C169 313 211 357 266 359 C295 360 319 350 338 330" fill="none" stroke="#171f33" stroke-width="22" stroke-linecap="round"/><path d="M334 182 C316 166 292 159 267 160 M335 324 C317 341 293 349 269 347" fill="none" stroke="#d4b473" stroke-width="3" stroke-linecap="round"/><path d="M256 385 267 400 256 415 245 400Z" fill="url(#gold)"/>
+</g>
+<text x="204" y="104" font-family="'Newsreader','EB Garamond',Georgia,serif" font-size="76" fill="#171f33" letter-spacing="-2">Certora</text>
+<text x="211" y="140" font-family="Inter,Arial,sans-serif" font-size="15" letter-spacing="4.1" fill="#8c6d34">CERTIFICATE STUDIO</text>
+</svg>

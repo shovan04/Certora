@@ -1,6 +1,6 @@
 /* Certora homepage design system — literal values only (no var() reliance).
-   Fonts: Newsreader (logo/headings), Inter (body/controls), Pinyon Script (name).
-   Nothing on this page is monospace. */
+   Fonts: Newsreader (headings and certificate names), Inter (body/controls).
+   IDs/tokens use IBM Plex Mono where needed. */
 
 /* ---------- Shell + animated gradient background ---------- */
 
@@ -8,8 +8,8 @@
   position: relative;
   min-height: 100vh;
   overflow-x: clip;
-  background: linear-gradient(180deg, #faf4e8 0%, #f8f7f5 62%);
-  color: #171d2b;
+  background: linear-gradient(180deg, #fbf6ee 0%, #fdf9f2 62%);
+  color: #171f33;
   font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   -webkit-font-smoothing: antialiased;
 }
@@ -37,7 +37,7 @@
   left: -14vw;
   top: -20vw;
   opacity: 0.65;
-  background: radial-gradient(circle at 35% 35%, #dcd9e8, rgb(220 217 232 / 0) 70%);
+  background: radial-gradient(circle at 35% 35%, #e7d9bd, rgb(220 217 232 / 0) 70%);
   animation: wave-drift-a 30s ease-in-out infinite alternate;
 }
 
@@ -49,7 +49,7 @@
   right: -16vw;
   top: -8vw;
   opacity: 0.6;
-  background: radial-gradient(circle at 60% 40%, #c9cfe9, rgb(201 207 233 / 0) 72%);
+  background: radial-gradient(circle at 60% 40%, #dcc9a6, rgb(201 207 233 / 0) 72%);
   animation: wave-drift-b 38s ease-in-out infinite alternate;
 }
 
@@ -61,7 +61,7 @@
   left: 16vw;
   top: 36vh;
   opacity: 0.5;
-  background: radial-gradient(circle at 50% 50%, #efe9df, rgb(239 233 223 / 0) 72%);
+  background: radial-gradient(circle at 50% 50%, #f3e7cf, rgb(239 233 223 / 0) 72%);
   animation: wave-drift-c 46s ease-in-out infinite alternate;
 }
 
@@ -74,7 +74,7 @@
     rgb(248 247 245 / 0.05) 0%,
     rgb(248 247 245 / 0.35) 42%,
     rgb(248 247 245 / 0.82) 72%,
-    #f8f7f5 100%
+    #fbf6ee 100%
   );
 }
 
@@ -176,12 +176,15 @@
   -webkit-backdrop-filter: saturate(180%) blur(20px);
 }
 
-.home-wordmark {
-  font-family: "Newsreader", Georgia, serif;
-  font-size: 23px;
-  font-weight: 500;
-  letter-spacing: -0.01em;
-  color: #171d2b;
+.home-brand {
+  display: inline-flex;
+  align-items: center;
+}
+
+.home-brand-logo {
+  display: block;
+  height: 30px;
+  width: auto;
 }
 
 .home-nav-link {
@@ -194,7 +197,7 @@
 }
 
 .home-nav-link:hover {
-  color: #171d2b;
+  color: #171f33;
 }
 
 .home-nav-link.is-active {
@@ -591,7 +594,8 @@
 
 .cert-name {
   margin-top: 4px;
-  font-family: "Pinyon Script", cursive;
+  font-family: "Newsreader", Georgia, "Times New Roman", serif;
+  font-style: italic;
   font-size: 40px;
   line-height: 1.15;
   color: #243b5a;
@@ -616,7 +620,8 @@
 }
 
 .cert-sign-name {
-  font-family: "Pinyon Script", cursive;
+  font-family: "Newsreader", Georgia, "Times New Roman", serif;
+  font-style: italic;
   font-size: 20px;
   color: #4a4436;
 }
@@ -652,7 +657,7 @@
     inset 0 1px 0 rgb(255 255 255 / 0.8);
   font-size: 12px;
   font-weight: 500;
-  color: #171d2b;
+  color: #171f33;
   white-space: nowrap;
 }
 
@@ -684,7 +689,7 @@
       #f8f6f0 0%,
       #fbf6ee 120px,
       #fbf6ee calc(100% - 120px),
-      #f8f7f5 100%
+      #fbf6ee 100%
     );
 }
 
@@ -964,7 +969,8 @@
 }
 
 .po-mini-name {
-  font-family: "Pinyon Script", cursive;
+  font-family: "Newsreader", Georgia, "Times New Roman", serif;
+  font-style: italic;
   font-size: clamp(20px, 2vw, 26px);
   line-height: 1.15;
   color: #243b5a;
@@ -1001,7 +1007,8 @@
 
 .po-mini-sign {
   display: block;
-  font-family: "Pinyon Script", cursive;
+  font-family: "Newsreader", Georgia, "Times New Roman", serif;
+  font-style: italic;
   font-size: 15px;
   line-height: 1.1;
   color: #4a4436;
@@ -1111,7 +1118,8 @@
 
 .po-canvas-name {
   display: block;
-  font-family: "Pinyon Script", cursive;
+  font-family: "Newsreader", Georgia, "Times New Roman", serif;
+  font-style: italic;
   font-size: clamp(26px, 3vw, 36px);
   line-height: 1.15;
   color: #243b5a;
@@ -2285,8 +2293,8 @@
   max-width: 38ch;
 }
 
-.footer-brand .home-wordmark {
-  font-size: 26px;
+.footer-brand .home-brand-logo {
+  height: 34px;
 }
 
 .footer-tagline {

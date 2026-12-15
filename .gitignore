@@ -16,6 +16,7 @@ backend/src/generated/
 backend/worker-configuration.d.ts
 qa/
 docs/
+certora-brand-kit/
 
 # secrets & local state
 .dev.vars
@@ -27,6 +28,10 @@ docs/
 *.local
 test-results/
 *.png
+# Brand assets under frontend/public must be tracked and deployed
+!frontend/public/logo/*.png
+!frontend/public/social/*.png
+!frontend/public/social/*.jpg
 
 # tooling / os
 .DS_Store

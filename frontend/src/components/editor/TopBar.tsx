@@ -60,11 +60,8 @@ export function TopBar() {
   return (
     <header className="relative z-30 flex h-16 shrink-0 items-center justify-between gap-4 border-b border-[#e8e0cf] bg-[#fffefb] px-4">
       <div className="flex min-w-0 items-center gap-5">
-        <a
-          href="/"
-          className="ed-serif shrink-0 text-[22px] font-medium leading-none tracking-[-0.01em] text-[#171f33]"
-        >
-          Certora
+        <a href="/" className="shrink-0" aria-label="Certora home">
+          <img src="/logo/certora-horizontal.svg" alt="Certora" className="h-6 w-auto" />
         </a>
 
         <nav aria-label="Primary" className="flex h-16 items-center gap-5 text-[13px]">
